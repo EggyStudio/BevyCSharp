@@ -99,10 +99,10 @@ Replies (N 7.7), and the archive when an item, a verdict or a decision named her
 ## Now
 
 By the project's direction the work does not stop. A batch that ends is followed by the next item in
-the order under the head with no wait for a reply; global illumination is fixed first (Decision 74),
-the meadow at 8:00 the one target (Decision 81). By the direction of 2026-11-25 the cascades' items
-alone run until the cascades work, 162, then 150, then 157 when the module's gather step lands; 151,
-153 to 156 and 158 to 164 wait.
+the order under the head with no wait for a reply; global illumination is fixed first (Decision 74).
+By the direction of 2026-12-01 (Decision 99) the work starts again after its pause of 2026-11-26, on
+the split cascades in the atrium alone: 167 first, then 165's remaining parts as 167 asks for them,
+then 166, 162, 150 and 157; 151, 153 to 156 and 158 to 164 wait.
 
 1. **What the next page says.** Each push's run and each pack run is read by the reviewing session
     from GitHub's API, and a failure it names is a verdict here and comes first. The runs' record
@@ -205,63 +205,6 @@ deep bounces' shortfall, closed with its sampling part open, the engine's 200 th
     global illumination taken with 138 where they touch the kernels; a finding that does not hold
     says why. The six high ones beside 143's sweep, which runs in its containers on its own; the
     rest after 143, ahead of 93.
-
-150. **The cascades show as little in the packs' scenes, and why.** From the review's read-only
-    audit of 2026-11-17, ~/.cache/claude-reviewer/audits-2026-11-17/gi-look-gap.md, ten causes
-    ranked with both engines' lines. The composition is alike in both engines; the inputs and the
-    settings are not. In order, each part with its sheet of Sponza's atrium at the sibling's view,
-    hour and camera, cascades on, off and the red and blue difference, titled and labeled. First,
-    the field takes a material's factors alone (scene_field.rs, the base color, the metal and the
-    roughness as numbers, no texture read), and the packs' factors are white and full metal with the
-    color and the metal in their maps, Sponza 25 of 28 materials and the Bistro 132 of 132, so a
-    hit's diffuse color is nothing and every wall returns one gray. Asked, the mean of the base
-    color, the metal and roughness map and the emissive texture times the factors, taken once as a
-    glTF material loads, as the sibling's field does, with a test of a red textured wall beside a
-    white floor whose floor reads red within a fifth of the same wall painted by its factor. Second,
-    a pack's fitting names its field and quality, cells of 0.125, the far cascade and High for
-    Sponza and the Bistro, where the feature test holds Medium, cells of 0.25 and no far cascade.
-    Third, the day in physical numbers for the packs' places, the sun at 120,000 lux under ISO 200,
-    1/200 s, f/16, the look's 1.6 and white of 1.3 read against a plain curve on the sheet, and
-    which stays is the review's after the sheet. Fourth, a read of whether the probes' light
-    survives Applied.cs turning deferred rendering off with the reflections, and of the ambient
-    occlusion left off by default and outside the light taken back. Fifth, item 149's finding, a
-    lantern carried as its box sends from a lower face its upright panels lack, 34 lux of the box
-    against 16 of the glass 2 m off, mended with 146's glow light parts. The kernels' later mends,
-    the screen probes' filter and turned rays, the merge's reach read and the sky past the cascade
-    above, come with 138's move and are not ported here by hand. After 149; before 146's findings 68
-    to 75. Second part `488c456f`, pushed at 17:55 on 2026-11-25, its run green at 18:5x. A pack's
-    fitting names its field and quality, Sponza at High with 0.125 m cells and a far cascade of 100
-    m, the Bistro at High with 0.25 m and 240, the feature test's own back on unload; the atrium's
-    mean with cascades on 30.4 to 31.0 where 116.8 without, the far arch and door lighter, so the
-    gap stays for the third to fifth parts; the sheet 2026-11-25-item-150-atrium-fitting.webp; 2,213
-    passed. The third part next, the day in physical numbers. Third part `57124175`, pushed at 19:19
-    on 2026-11-25, its run awaited. Where a pack stands and the eye is within 500 m the sun is
-    120,000 lux above the air and the camera ISO 200, 1/200 s and f/16, the moon, ambient and night
-    sky raised with it through the lens scale; the atrium's means with cascades on and off, the
-    day's own numbers under AgX 31.0 and 116.7, the physical day under AgX 11.6 and 66.2, under the
-    day's look 14.4 and 63.2, the shade the probes light near black under the sunny lens; the sheet
-    2026-11-25-item-150-physical-day.webp. Ruled, the plain curve with the lens held stays, as the
-    reference recipe has it, the day's look off for the packs; the shade's darkness is the cascades'
-    to close, not the lens's. The fourth part next, the probes under deferred off and the ambient
-    occlusion. Fourth part `8892a31c`, a read, pushed at 20:31 on 2026-11-25, its run awaited. The
-    third part's fill was misread, the shade with cascades off being Bevy's own light under the sky
-    at an ambient of 80. Two faults seen. After the reflections go on and off the materials draw
-    forward and the G-buffer goes unwritten, so the pass draws nothing and cascades on reads as off,
-    66.2 against 11.6 before; and with Bevy's ambient occlusion on the take-back ignores it, the
-    shade going below zero and the probes' light not occluded at all, 7.5 against 11.6 with 78%
-    black against 31%. The sheet 2026-11-25-item-150-forward-and-occlusion.webp. Ruled, both mends
-    before the fifth part, a commit each, the bridge keeping materials deferred while any engine
-    prepass asks for the G-buffer with SetDeferredRendering(false) taking effect once none asks, and
-    the light pass binding Bevy's occlusion texture, taking back what Bevy gave under it and
-    darkening the probes' light by it, each read on the atrium before and after. The two mends
-    `8fb721eb` and `e5e997f4`, pushed at 04:14 on 2026-11-26, their run awaited. Materials stay
-    deferred while any 3D camera reads the G-buffer, the atrium after the reflections' toggle
-    reading 11.6 with 31% black as at the start, DeferredHoldTests; the light pass reads Bevy's
-    occlusion where Bevy does and weighs it as its deferred lighting does, the atrium with occlusion
-    from 7.5 and 78% black to 10.6 and 38%, a closed room reading no light below nothing; found on
-    the way, the stand-in occlusion texel read 0 off its one pixel and made the pass neutral, the
-    load held to the texture's size. 2,215 passed. The fifth part next, the lantern box's lower
-    face.
 
 151. **The day's sweep against the norm.** A read of the tree against NORM.md found these, each to
     mend in place with no change of behavior. Comments that liken to another product or carry a cost
@@ -473,6 +416,41 @@ says the game fixes the size, and clearing the exact size brings the scale back.
 always the window's size times `render.scale`, shaped by the aspect, and the scale is a stored
 setting of its own and no helper.
 
+165. **The bridge hands the split module its interface.** The direction of 2026-11-26 (Decision 98),
+    after 157's first half. The module's rc_split.slang declares what a host hands, the visible
+    points with depth, normal and seenAt, the eye and the frame count, the rays' hits over a ray
+    part and the field's march, the store's unsigned buffers with an atomic add and
+    compare-exchange, and the store's light. The bridge implements each over its images and its ray
+    path in the native side, with buffers of 32-bit atomics, behind the module's layout selector,
+    the module's Reply under its item 18 mapping each declaration onto the bridge's files; first the
+    hand compiles and reproduces the module's CPU corridor figures on the device, then the atrium is
+    read once on it against its reference. A commit a part, each with its figures.
+
+166. **The atrium is too dark, the sky's and the sunlit floor's bounce missing.** Asked in the
+    coder's session on 2026-11-26, before 157's first half. Under the physical day the atrium's
+    picture shows no sky light in the arcades and no bounce off the sunlit floor; the traced
+    reference is dark too, a mean of 18.5 with 32% black, and the pass darker, 11.6 with 71% black,
+    the arcades about 0.005 against the floor's 0.07 in both. Both take the sky from the camera's
+    atmosphere environment map, so the read is first whether that map is on and what it sends, then
+    what the sunlit floor's first bounce gives the arcades in the trace and in the pass, each with a
+    number; the mend where it is the bridge's, with the atrium read before and after against its
+    reference and a sheet. One or two commits.
+
+167. **The atrium reads as the engine's three views do.** The direction of 2026-12-01 (Decision 99).
+    The atrium under the split cascades does not read right today, and the bar is the engine's
+    reading of the same scene at the module's commit 6351975 with no screen layer, the door's left
+    wall 1.02 of its traced reference, the far doorway 1.39, the gallery's near wall 1.14, view 1's
+    dark texels 0 and the views level. First the working copy's batch of 2026-11-26 is committed as
+    it stands with its sheet, and the submodule goes to the module's last green commit. Then the
+    atrium is read as it is at the engine's three views, the door, the gallery and view 1, each
+    against its traced reference with the engine's panels, the view's mean, the same walls' and
+    doorway's figures and the dark texels, and each fault is named in the Reply with its number
+    before any mend, whether it lies in the hand the bridge gives the module (165), in the sky the
+    atmosphere environment map sends (166) or in the bridge's own drawing. Each mend is one commit
+    with the three views before and after on a sheet, and the item closes when every figure is
+    within the engine's by a twentieth of the reference and no view has a patch the engine's lacks.
+    The whole GI's time is read beside each sheet, no budget set.
+
 ## Verdicts
 
 Verdict 94 is settled at 23:11 on 2026-11-22, the build on `8089a06e` green with the scripted run's
@@ -665,6 +643,16 @@ Decisions 1 to 87 stand in REVIEW-ARCHIVE.md under Decisions; the last ten follo
     takes 154 to 156 and the window and resolution items 158 to 164 wait, as does every item outside
     the cascades. The engine runs 313, 304, 316 and 311; the module proposes the gather's shared
     step; the other modules and the game stay idle until the cascades work.
+
+98. **The world-space split cascades are the whole work.** The direction of 2026-11-26, after the
+    engine's ray-traced screen cascades were dropped for their noise. The bridge's work is 157's
+    first half, the module's gather bound, and then item 165, the host's side of the module's split
+    design; nothing else until the split cascades work.
+
+99. **BevyCSharp starts again, on the atrium under the split cascades.** The direction of 2026-12-01
+    at 22:20, after the pause of 2026-11-26. The atrium reads as the engine's views of the same
+    scene do before anything else (item 167), the module's commit the same in both engines, the
+    voxel game idle still. Decision 98 holds under it.
 
 ## Replies
 
@@ -1142,5 +1130,24 @@ profile checked in the build's container, where its four triangle tests passed, 
 host, and the bridge's own tests passed, 126. Comment lines kept to 100 columns (N 4.12). The whole
 suite after the last change, 2,217 passed, 0 failed and 10 skipped, 2,227 in all against a listing
 of 2,216, no run aborted.
+
+NormTests passed, 19.
+
+157. The module's pointer moves to `6351975`, the module's last green commit, whose `stampCell`
+takes the cell's width, so the field holds a moving shape thinner than a cell at a cell across, and
+`field_stamp.slang` hands it the width of its cascade's cell. The batch is the one of 2026-11-26 as
+it stood, committed first under item 167.
+
+The sheet is `2026-11-26-item-157-atrium-pointer-move.webp`, taken at `676c5f5`, whose shaders the
+bridge embeds are the same, byte for byte, at `6351975`, which adds `rc_split.slang` and the split
+store's shape alone. Read by region against a path trace of 256 paths a pixel from the sibling's
+view, the atrium lies 0.351 of its light from it at both pins, its floor 7% over at both and its
+ceiling 6% under at the old and 7% at the new, every other region within a point, and no pixel moves
+by more than a level. The atrium's faults are read next, at the engine's three views.
+
+No public API changes. The bridge was rebuilt with the editor, meshlet and Solari, since it embeds
+the module's shaders, the render profile checked in the build's container and headless on the host,
+and the bridge's own tests passed, 126. The whole suite after the last change, 2,217 passed, 0
+failed and 10 skipped, 2,227 in all against a listing of 2,216, no run aborted.
 
 NormTests passed, 19.

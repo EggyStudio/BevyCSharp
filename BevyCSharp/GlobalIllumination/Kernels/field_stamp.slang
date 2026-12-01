@@ -121,7 +121,7 @@ void main(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
     still.face = still_faces.Load(int4(int3(at), 0));
     still.through = still_transmission.Load(int4(int3(at), 0));
     BrickShapes shapes = { stamp_counts.x * 4u + brick.z, brick.w };
-    FieldCell stamped = stampCell(shapes, p, reach, still);
+    FieldCell stamped = stampCell(shapes, p, oc.w, reach, still);
     field.Store(at, float4(stamped.distance, stamped.sheet));
     albedo_field[at] = stamped.paint;
     face_field[at] = stamped.face;

@@ -4673,6 +4673,70 @@ the port is offered upstream (Decision 18).
     against the triangles. The Reply holds two small tables and one sentence on whether the surplus
     is here too. Done at `cddaad33`.
 
+150. **The cascades show as little in the packs' scenes, and why.** From the review's read-only
+    audit of 2026-11-17, ~/.cache/claude-reviewer/audits-2026-11-17/gi-look-gap.md, ten causes
+    ranked with both engines' lines. The composition is alike in both engines; the inputs and the
+    settings are not. In order, each part with its sheet of Sponza's atrium at the sibling's view,
+    hour and camera, cascades on, off and the red and blue difference, titled and labeled. First,
+    the field takes a material's factors alone (scene_field.rs, the base color, the metal and the
+    roughness as numbers, no texture read), and the packs' factors are white and full metal with the
+    color and the metal in their maps, Sponza 25 of 28 materials and the Bistro 132 of 132, so a
+    hit's diffuse color is nothing and every wall returns one gray. Asked, the mean of the base
+    color, the metal and roughness map and the emissive texture times the factors, taken once as a
+    glTF material loads, as the sibling's field does, with a test of a red textured wall beside a
+    white floor whose floor reads red within a fifth of the same wall painted by its factor. Second,
+    a pack's fitting names its field and quality, cells of 0.125, the far cascade and High for
+    Sponza and the Bistro, where the feature test holds Medium, cells of 0.25 and no far cascade.
+    Third, the day in physical numbers for the packs' places, the sun at 120,000 lux under ISO 200,
+    1/200 s, f/16, the look's 1.6 and white of 1.3 read against a plain curve on the sheet, and
+    which stays is the review's after the sheet. Fourth, a read of whether the probes' light
+    survives Applied.cs turning deferred rendering off with the reflections, and of the ambient
+    occlusion left off by default and outside the light taken back. Fifth, item 149's finding, a
+    lantern carried as its box sends from a lower face its upright panels lack, 34 lux of the box
+    against 16 of the glass 2 m off, mended with 146's glow light parts. The kernels' later mends,
+    the screen probes' filter and turned rays, the merge's reach read and the sky past the cascade
+    above, come with 138's move and are not ported here by hand. After 149; before 146's findings 68
+    to 75. Second part `488c456f`, pushed at 17:55 on 2026-11-25, its run green at 18:5x. A pack's
+    fitting names its field and quality, Sponza at High with 0.125 m cells and a far cascade of 100
+    m, the Bistro at High with 0.25 m and 240, the feature test's own back on unload; the atrium's
+    mean with cascades on 30.4 to 31.0 where 116.8 without, the far arch and door lighter, so the
+    gap stays for the third to fifth parts; the sheet 2026-11-25-item-150-atrium-fitting.webp; 2,213
+    passed. The third part next, the day in physical numbers. Third part `57124175`, pushed at 19:19
+    on 2026-11-25, its run awaited. Where a pack stands and the eye is within 500 m the sun is
+    120,000 lux above the air and the camera ISO 200, 1/200 s and f/16, the moon, ambient and night
+    sky raised with it through the lens scale; the atrium's means with cascades on and off, the
+    day's own numbers under AgX 31.0 and 116.7, the physical day under AgX 11.6 and 66.2, under the
+    day's look 14.4 and 63.2, the shade the probes light near black under the sunny lens; the sheet
+    2026-11-25-item-150-physical-day.webp. Ruled, the plain curve with the lens held stays, as the
+    reference recipe has it, the day's look off for the packs; the shade's darkness is the cascades'
+    to close, not the lens's. The fourth part next, the probes under deferred off and the ambient
+    occlusion. Fourth part `8892a31c`, a read, pushed at 20:31 on 2026-11-25, its run awaited. The
+    third part's fill was misread, the shade with cascades off being Bevy's own light under the sky
+    at an ambient of 80. Two faults seen. After the reflections go on and off the materials draw
+    forward and the G-buffer goes unwritten, so the pass draws nothing and cascades on reads as off,
+    66.2 against 11.6 before; and with Bevy's ambient occlusion on the take-back ignores it, the
+    shade going below zero and the probes' light not occluded at all, 7.5 against 11.6 with 78%
+    black against 31%. The sheet 2026-11-25-item-150-forward-and-occlusion.webp. Ruled, both mends
+    before the fifth part, a commit each, the bridge keeping materials deferred while any engine
+    prepass asks for the G-buffer with SetDeferredRendering(false) taking effect once none asks, and
+    the light pass binding Bevy's occlusion texture, taking back what Bevy gave under it and
+    darkening the probes' light by it, each read on the atrium before and after. The two mends
+    `8fb721eb` and `e5e997f4`, pushed at 04:14 on 2026-11-26, their run awaited. Materials stay
+    deferred while any 3D camera reads the G-buffer, the atrium after the reflections' toggle
+    reading 11.6 with 31% black as at the start, DeferredHoldTests; the light pass reads Bevy's
+    occlusion where Bevy does and weighs it as its deferred lighting does, the atrium with occlusion
+    from 7.5 and 78% black to 10.6 and 38%, a closed room reading no light below nothing; found on
+    the way, the stand-in occlusion texel read 0 off its one pixel and made the pass neutral, the
+    load held to the texture's size. 2,215 passed. The fifth part next, the lantern box's lower
+    face. Fifth part `495db630`, pushed at 07:15 on 2026-11-26, its run green, read from the commit
+    and its two sheets before the coder's report. A glow light sends from the faces of its box that
+    its mesh's outward triangles lean toward, by their share of those faces, so the Bistro's street
+    lantern sends the 0.32 square meters of its upright glass from four faces where its box sent
+    0.61 from all six, the street's mean 55.4 to 39.8 and the square's 79.3 to 52.6 at the night
+    lens; the atrium moves by no more than one level from the second mend's picture. The sheets
+    2026-11-26-item-150-atrium-faces.webp and 2026-11-26-item-150-bistro-lantern-faces.webp. Done at
+    `495db630`, the five parts in.
+
 ## Verdicts settled
 
 Verdicts 3 and 14 to 32 are settled: 15, the native job's four targets, on the pack run of

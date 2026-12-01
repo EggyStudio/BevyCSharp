@@ -6,6 +6,34 @@ under `.github/assets/readings` as WebP files named by their day, each on the da
 the notes written beside them as Markdown files named the same way. A line under Done names the item
 of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-11-26
+
+![](.github/assets/readings/2026-11-26-item-150-atrium-faces.webp)
+Intel Sponza's atrium on the feature test, offscreen at 1280 by 720, from the sibling's view at
+12:17 at latitude -4.25 under the physical day and AgX with global illumination High in Sponza's
+field, the cascades on against off as the scene starts and with Bevy's ambient occlusion, and on
+with a glow light's faces read from its mesh against on after the second mend, no pixel moving by
+more than one level, each pair with its difference, red lighter and blue darker at 96 levels.
+
+![](.github/assets/readings/2026-11-26-item-150-bistro-lantern-faces.webp)
+The Bistro at 23:00 on the feature test, offscreen at 1280 by 720, under the pack's night lens and
+AgX with global illumination High, its street lantern seen along the street and across the square,
+after each lantern sends its outer glass's light from its four upright faces against before when its
+box sent both layers' from all six, each pair with its difference, red lighter and blue darker at 32
+levels.
+
+![](.github/assets/readings/2026-11-26-item-157-atrium-pointer-move.webp)
+Intel Sponza's atrium on the feature test, offscreen at 1280 by 720, from the sibling's view at
+12:17 at latitude -4.25 under the physical day and AgX with global illumination High in Sponza's
+field, the cascades and the screen probes on with the Radiance Cascades module at 676c5f5 against
+109b457, its field holding a moving shape thinner than a cell at a cell across, no pixel moving by
+more than a level and both lying 0.351 of a path trace's light from it by region, with their
+difference, red lighter and blue darker at 24 levels.
+
+Done that day
+
+- Item 150 at `495db630`. The cascades show as little in the packs' scenes, and why.
+
 ## 2026-11-25
 
 ![](.github/assets/readings/2026-11-25-item-150-atrium-fitting.webp)
