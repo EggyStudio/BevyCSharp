@@ -25,12 +25,15 @@ namespace Bevy;
 /// The ray scene holds every shown entity that draws a 3D mesh of triangles, a mesh of a visibility
 /// range at the level the camera's distance gives, as the picture draws it, with its standard
 /// material's base color, emissive light, roughness, metallic and reflectance as the engine's
-/// material buffer has them, each its factor times its texture's mean as global illumination's
-/// field paints it, but for a cut-out material's textures and a blended one's base color texture,
-/// which it reads where a path meets them, and a mesh's vertices' colors are left out. What it says
-/// when it is done counts the cut-out and blended textures past the material buffer's masks (<see
-/// cref="Shaders.MaterialBufferUnmasked"/>), traced whole, and the trees not dressed yet when it
-/// began, which neither it nor the picture holds. It honors the materials' own models rather than a
+/// material buffer has them, its base color, metallic and roughness, diffuse transmission and
+/// normal map textures read where a path meets them at their largest level, as many as it binds,
+/// the camera's paths spread across each pixel averaging a far face's texels as the picture's
+/// coarser levels do, and a mesh's vertices' colors are left out. It binds the textures as one
+/// array where the device indexes one as its threads differ, and otherwise as separate textures,
+/// fewer of them, and a texture past them is taken at its mean, its factor times that mean as
+/// global illumination's field paints it. What it says when it is done counts those textures (<see
+/// cref="Shaders.MaterialBufferUnmasked"/>) and the trees not dressed yet when it began, which
+/// neither it nor the picture holds. It honors the materials' own models rather than a
 /// physical surface's, a face's diffuse transmission let through from behind and a leaf's or a
 /// grass card's diffuse share lit by its normal bent toward its way out of the crown as the leaf
 /// material lights it, and a mesh Bevy draws no shadow of is met by the camera's own rays alone, as
@@ -113,6 +116,13 @@ internal static unsafe partial class GiReference
         public AssetHandle Instances = AssetHandle.None, Materials = AssetHandle.None, Lights = AssetHandle.None, Ways = AssetHandle.None, White = AssetHandle.None;
         public ShaderInstance Trace, Copy;
         public int Masks, Limit;
+        public bool Array;
+        // The tracer's numbers, its counts, its seed and the probe it traces from, four of each,
+        // and the buffer of storage it reads them from rather than loose uniforms, since wgpu
+        // refuses a bind group holding an array of textures, as the masks are, beside a uniform
+        // buffer.
+        public readonly uint[] Numbers = new uint[12];
+        public AssetHandle Asked = AssetHandle.None;
         public readonly Dictionary<int, int> PoolMeshes = [];
         public readonly byte[] LightBytes = new byte[WorldProbes.LightsBytes];
     }
@@ -126,6 +136,13 @@ internal static unsafe partial class GiReference
     /// reading says, since one taken before they stand reads a scene with fewer.
     /// </summary>
     internal static Func<EcsWorld, int> UndressedTrees { get; set; } = _ => 0;
+
+    /// <summary>
+    /// How many textures one array may hold on the device, as the reference reads it when it makes
+    /// its tracer to bind the textures as one array or as separate ones, which a test sets to none
+    /// so the separate ones are read on a device that binds an array.
+    /// </summary>
+    internal static Func<int> ArrayRoom { get; set; } = () => Shaders.TextureArrayRoom;
 
     /// <summary>The reference traced last, in the running app.</summary>
     internal static Traced? Last { get; private set; }
@@ -243,37 +260,66 @@ internal static unsafe partial class GiReference
             _rays.Ways = Shaders.CreateBuffer<Vector4>(new Vector4[ScreenWays]);
             // The mask a slot past the material buffer's masks reads, letting nothing through.
             _rays.White = Render.CreateImage([255, 255, 255, 255], 1, 1, srgb: false, mipmaps: false);
-            (_rays.Limit, _rays.Masks) = (Shaders.SampledTexturesPerStage, MasksFor(Shaders.SampledTexturesPerStage));
-            _rays.Trace = Shaders.CreateInstance(Shaders.KernelProgram(typeof(SceneField).Assembly, "gi_reference.slang", ShaderTarget.SpirV, defines: new Dictionary<string, ShaderDefine> { ["MASKS"] = (uint)_rays.Masks }));
+            var room = ArrayRoom();
+            _rays.Limit = Shaders.SampledTexturesPerStage;
+            (_rays.Array, _rays.Masks) = room > Masks ? (true, Math.Min(room, ArrayMasks)) : (false, MasksFor(_rays.Limit));
+            var defines = new Dictionary<string, ShaderDefine> { ["MASKS"] = (uint)_rays.Masks, ["MASK_ARRAY"] = _rays.Array ? 1u : 0u };
+            _rays.Trace = Shaders.CreateInstance(Shaders.KernelProgram(typeof(SceneField).Assembly, "gi_reference.slang", ShaderTarget.SpirV, defines: defines));
+            _rays.Asked = Shaders.CreateBuffer<uint>(_rays.Numbers);
+            _rays.Trace.SetBuffer("asked", _rays.Asked);
         }
         return null;
     }
 
-    // Binds the material buffer's masks, the cut-out materials' textures and the blended ones' base
-    // color textures, as the frame before's slots gave them, a white texel for each it has none of.
+    // Binds the material buffer's masks, every material's textures, as the frame before's slots
+    // gave them, a white texel for each it has none of, the elements of one array where the device
+    // binds one, since an array's elements are all bound or the bind group is refused.
     private static void BindMasks(Rays rays)
     {
         for (var i = 0; i < rays.Masks; i++)
         {
             var mask = Shaders.MaterialBufferMask(rays.Materials, i);
-            rays.Trace.SetTexture($"mask{i}", mask.IsValid ? mask : rays.White);
+            if (rays.Array)
+                rays.Trace.SetTexture("masks", mask.IsValid ? mask : rays.White, i);
+            else
+                rays.Trace.SetTexture($"mask{i}", mask.IsValid ? mask : rays.White);
         }
         rays.Trace.SetSampler("mask_sampler", SamplerSettings.Linear);
     }
 
-    // The most masks the tracer binds, as many as a material buffer keeps, and the sampled
-    // textures a stage it leaves for its others, the environment map and the air's tables.
+    // Sets four of the tracer's numbers from `at`, its counts at 0, its seed at 4 and its probe at
+    // 8, and writes the twelve to the buffer it reads them from, which a frame's dispatch reads as
+    // the frame leaves them, as it would a uniform set the same frame.
+    private static void Ask(Rays rays, int at, ReadOnlySpan<uint> numbers)
+    {
+        if (!rays.Asked.IsValid) return;
+        numbers.CopyTo(rays.Numbers.AsSpan(at));
+        Shaders.WriteBuffer<uint>(rays.Asked, rays.Numbers);
+    }
+
+    // The probe the tracer traces from, its place and whether it is a screen probe's, or zero for
+    // the camera's picture.
+    private static void AskProbe(Rays rays, Vector4 probe) => Ask(rays, 8,
+        [BitConverter.SingleToUInt32Bits(probe.X), BitConverter.SingleToUInt32Bits(probe.Y), BitConverter.SingleToUInt32Bits(probe.Z), BitConverter.SingleToUInt32Bits(probe.W)]);
+
+    // The most separate masks the tracer binds, and the sampled textures a stage it leaves for its
+    // others, the environment map and the air's tables.
     private const int Masks = 32, Others = 8;
 
+    // The most masks one array holds, past which a texture is taken at its mean. Each element is
+    // bound by a call a frame, a white texel past the scene's textures, so the array stays this
+    // size where the device's room runs far past any scene's textures.
+    private const int ArrayMasks = 512;
+
     /// <summary>
-    /// How many masks the tracer binds on a device whose shaders may sample
-    /// <paramref name="limit"/> textures a stage, 32, or 16 or 8 where those and its other
-    /// textures fit and 32 do not.
+    /// How many separate masks the tracer binds on a device whose shaders may sample
+    /// <paramref name="limit"/> textures a stage and bind no array of textures, 32, or 16 or 8
+    /// where those and its other textures fit and 32 do not.
     /// </summary>
     /// <remarks>
-    /// wgpu's lowest default is 16 textures a stage, and the adapters the workflow runs on report
-    /// 128, so the masks are bound in steps a smaller device can make the tracer with, and the
-    /// reference says when it holds fewer.
+    /// wgpu's lowest default is 16 textures a stage, so the masks are bound in steps a smaller
+    /// device can make the tracer with, and the reference says when it holds fewer than the
+    /// textures its scene's materials name.
     /// </remarks>
     internal static int MasksFor(int limit) => limit >= Masks + Others ? Masks : limit >= 16 + Others ? 16 : 8;
 
@@ -350,6 +396,7 @@ internal static unsafe partial class GiReference
             if (rays.Materials.IsValid) AssetServer.Release(rays.Materials);
             rays.Instances = Shaders.CreateInstanceBuffer(rays.Capacity);
             rays.Materials = Shaders.CreateMaterialBuffer(rays.Capacity);
+            Shaders.TextureEveryMaterial(rays.Materials, rays.Masks);
         }
 
         var names = new string[placed.Count];
@@ -471,8 +518,8 @@ internal static unsafe partial class GiReference
         ReadOnlySpan<uint> counts = [(uint)share, (uint)job.Added, (uint)job.Faces, 0];
         ReadOnlySpan<uint> seed = [(uint)job.Seed, job.Leaves ? 1u : 0u, 0, 0];
         BindMasks(rays);
-        rays.Trace.SetNumbers("counts", 4, counts);
-        rays.Trace.SetNumbers("seed", 4, seed);
+        Ask(rays, 0, counts);
+        Ask(rays, 4, seed);
         job.Added += share;
     }
 
@@ -519,11 +566,9 @@ internal static unsafe partial class GiReference
         if (_rays is { } held)
         {
             past = Shaders.MaterialBufferUnmasked(held.Materials);
-            for (var i = held.Masks; i < Masks; i++)
-                if (Shaders.MaterialBufferMask(held.Materials, i).IsValid) past++;
-            if (held.Masks < Masks) fewer = $", {held.Masks} masks bound of {Masks}, the device sampling {held.Limit} textures a stage";
+            if (past > 0 && !held.Array) fewer = $", {held.Masks} masks bound, the device binding no array of textures and sampling {held.Limit} textures a stage";
         }
-        var unmasked = past == 0 ? "" : $", {past} cut-out or blended textures past the masks traced whole";
+        var unmasked = past == 0 ? "" : $", {past} textures past the masks taken at their means";
         var undressed = job.Undressed == 0 ? "" : $", {job.Undressed} trees not dressed yet";
         var said = $"traced {job.Width} by {job.Height} at {samples} paths a pixel in {seconds:0.0} s, {job.Slots.Length} meshes{skipped}{unmasked}{fewer}{undressed}, {names.Count} regions";
         if (job.Path is { } path)

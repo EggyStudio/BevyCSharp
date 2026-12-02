@@ -184,6 +184,18 @@ public static unsafe partial class Shaders
     internal static int SampledTexturesPerStage => NativeRendering.bcs_shader_sampled_textures_per_stage();
 
     /// <summary>
+    /// How many textures one array a shader indexes as it goes may hold on this device, or 0 where
+    /// it binds no such array or has no device yet.
+    /// </summary>
+    /// <remarks>
+    /// The array is a fixed-length <c>Texture2D name[n]</c> whose elements are set one by one,
+    /// which takes the device's texture binding arrays and the indexing that differs between
+    /// threads. The device counts its elements apart from the sampled textures a stage binds, so it
+    /// holds more textures than separate ones would.
+    /// </remarks>
+    internal static int TextureArrayRoom => NativeRendering.bcs_shader_texture_array_room();
+
+    /// <summary>
     /// Whether this device runs mesh shaders, which a program's <see cref="ShaderProgramSettings.DrawMesh"/>
     /// draws with, which takes Vulkan, DirectX 12 or Metal on hardware that has them. Only valid
     /// inside a system.
@@ -338,6 +350,8 @@ public static unsafe partial class Shaders
     /// The masks are the first 32 such textures, the base color textures first in the order the
     /// buffer's slots give them and the others in the room left, a texture several slots use one
     /// mask, and a slot past the last holds a mask of -1, its cutout its base color's alpha alone.
+    /// The engine's reference keeps every material's four textures among the masks of its own
+    /// buffer, as many as it binds, so a ray reads each surface as the picture draws it.
     /// A shader binds them as textures of its own and reads one at a hit's texture coordinates, as
     /// the reference global illumination is measured against does to let a ray through a leaf's
     /// cutout.
@@ -349,9 +363,9 @@ public static unsafe partial class Shaders
     }
 
     /// <summary>
-    /// How many cut-out and blended textures a material buffer's slots name past its 32 masks
-    /// (<see cref="MaterialBufferMask"/>), each texture counted once, as of the frame the buffer
-    /// was last written.
+    /// How many textures to be masks a material buffer's slots name past its masks (<see
+    /// cref="MaterialBufferMask"/>), each texture counted once and taken at its mean, as of the
+    /// frame the buffer was last written.
     /// </summary>
     /// <remarks>
     /// A slot whose cut-out or blended texture has no mask holds a mask of -1 and is cut out or
@@ -363,6 +377,24 @@ public static unsafe partial class Shaders
     /// <exception cref="BevyNativeException">The handle is not a material buffer.</exception>
     public static int MaterialBufferUnmasked(AssetHandle buffer) =>
         Native.Check(NativeRendering.bcs_shader_material_buffer_unmasked(buffer.Key), $"counting the textures past the masks of {buffer}");
+
+    /// <summary>
+    /// Makes a material buffer keep every material's base color, metallic and roughness, diffuse
+    /// transmission and normal map textures among its masks, up to <paramref name="most"/> of them,
+    /// from the next frame its slots are written, where it keeps the cut-out and blended ones'
+    /// alone. Only valid inside a system.
+    /// </summary>
+    /// <remarks>
+    /// A ray traced to stand for the picture reads each surface by its textures at the hit, as the
+    /// picture draws it, and not by their means, which the field global illumination is lit by
+    /// keeps. A slot whose texture is past the masks is read at that texture's mean.
+    /// </remarks>
+    /// <exception cref="BevyNativeException">The handle is not a material buffer.</exception>
+    internal static void TextureEveryMaterial(AssetHandle buffer, int most)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(most, 1);
+        Native.Check(NativeRendering.bcs_shader_material_buffer_texture_every(buffer.Key, most), $"keeping every texture of {buffer} as masks");
+    }
 
     /// <summary>
     /// Puts an entity in a slot of an instance or material buffer, or with

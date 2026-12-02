@@ -202,6 +202,42 @@ pub extern "C" fn bcs_shader_sampled_textures_per_stage() -> i32 {
     })
 }
 
+/// How many textures one array a shader indexes as it goes may hold on this device, or 0 where it
+/// binds no such array or has no device yet.
+///
+/// The array is a fixed-length `Texture2D name[n]` its elements are set one by one into, which a
+/// kernel indexes by a value that differs between its threads, so it needs the device's
+/// `TEXTURE_BINDING_ARRAY` and the indexing that is not uniform, as Bevy's own reflection probes
+/// do. wgpu counts such an array's elements against its own limit and not against the sampled
+/// textures a stage binds, so an array holds more textures than the separate ones a stage takes.
+#[unsafe(no_mangle)]
+pub extern "C" fn bcs_shader_texture_array_room() -> i32 {
+    crate::interop::guard(|| {
+        #[cfg(not(feature = "render"))]
+        {
+            0
+        }
+
+        #[cfg(feature = "render")]
+        {
+            use bevy::render::settings::WgpuFeatures;
+
+            let indexed = WgpuFeatures::TEXTURE_BINDING_ARRAY
+                | WgpuFeatures::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING;
+            crate::state::with_world_opt(|world| {
+                world.get_resource::<bevy::render::renderer::RenderDevice>().map_or(0, |device| {
+                    if device.features().contains(indexed) {
+                        device.limits().max_binding_array_elements_per_shader_stage.min(i32::MAX as u32) as i32
+                    } else {
+                        0
+                    }
+                })
+            })
+            .unwrap_or(0)
+        }
+    })
+}
+
 /// Whether this device runs mesh shaders, which a draw on a camera can be made with.
 #[unsafe(no_mangle)]
 pub extern "C" fn bcs_shader_mesh_shaders_supported() -> i32 {
@@ -371,8 +407,9 @@ pub extern "C" fn bcs_shader_material_buffer_create(capacity: i32) -> i32 {
 }
 
 /// The asset key of mask `index` of a material buffer from [`bcs_shader_material_buffer_create`],
-/// the base color texture of the cut-out materials its slots hold, in the order their slots give
-/// them, or [`status::NOT_PRESENT`] where it has no such mask.
+/// one of the textures of the cut-out materials its slots hold, or of every material where
+/// [`bcs_shader_material_buffer_texture_every`] says so, in the order their slots give them, or
+/// [`status::NOT_PRESENT`] where it has no such mask.
 ///
 /// See [`super::instances`] for which textures are masks.
 #[unsafe(no_mangle)]
@@ -395,10 +432,38 @@ pub extern "C" fn bcs_shader_material_buffer_mask(buffer: i32, index: i32) -> i3
     })
 }
 
-/// How many cut-out and blended textures the slots of a material buffer from
-/// [`bcs_shader_material_buffer_create`] name past its masks, each traced by its material's base
-/// color alone, as of the frame it was last written, or [`status::NO_COMPONENT`] where the key is
-/// not a material buffer.
+/// Makes a material buffer from [`bcs_shader_material_buffer_create`] keep every material's base
+/// color, metallic and roughness, diffuse transmission and normal map textures among its masks, up
+/// to `most` of them, not the cut-out and blended materials' alone, from the next frame its slots
+/// are written, or answers [`status::NO_COMPONENT`] where the key is not a material buffer.
+///
+/// A ray traced to stand for the picture reads each surface as the picture draws it, by its
+/// textures at the hit and not by their means, and binds the masks as one array where the device
+/// has room ([`bcs_shader_texture_array_room`]).
+#[unsafe(no_mangle)]
+pub extern "C" fn bcs_shader_material_buffer_texture_every(buffer: i32, most: i32) -> i32 {
+    crate::interop::guard(|| {
+        #[cfg(not(feature = "render"))]
+        {
+            let _ = (buffer, most);
+            status::UNSUPPORTED
+        }
+
+        #[cfg(feature = "render")]
+        {
+            if most <= 0 {
+                return status::NULL_ARG;
+            }
+
+            crate::state::with_world(|world| super::instances::texture_every(world, buffer, most as u32))
+        }
+    })
+}
+
+/// How many textures to be masks the slots of a material buffer from
+/// [`bcs_shader_material_buffer_create`] name past its masks, each taken at its mean, a cut-out or
+/// blended material's then traced by its base color's alpha alone, as of the frame it was last
+/// written, or [`status::NO_COMPONENT`] where the key is not a material buffer.
 #[unsafe(no_mangle)]
 pub extern "C" fn bcs_shader_material_buffer_unmasked(buffer: i32) -> i32 {
     crate::interop::guard(|| {

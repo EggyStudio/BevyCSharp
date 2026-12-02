@@ -91,6 +91,14 @@ internal static unsafe partial class NativeRendering
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int bcs_shader_sampled_textures_per_stage();
 
+    /// <summary>
+    /// How many textures one array a shader indexes as it goes may hold on this device, or 0 where
+    /// it binds none.
+    /// </summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int bcs_shader_texture_array_room();
+
     // -- Buffers and images
 
     /// <summary>Makes an image a compute shader writes, returning its key.</summary>
@@ -259,10 +267,20 @@ internal static unsafe partial class NativeRendering
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int bcs_shader_material_buffer_mask(int buffer, int index);
 
-    /// <summary>How many cut-out and blended textures a material buffer's slots name past its masks.</summary>
+    /// <summary>
+    /// How many textures to be masks a material buffer's slots name past its masks.
+    /// </summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int bcs_shader_material_buffer_unmasked(int buffer);
+
+    /// <summary>
+    /// Makes a material buffer keep every material's textures among its masks, up to <paramref
+    /// name="most"/> of them.
+    /// </summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int bcs_shader_material_buffer_texture_every(int buffer, int most);
 
     // -- Dispatches
 

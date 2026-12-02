@@ -98,6 +98,125 @@ public sealed partial class GiReferenceTests
     }
 
     /// <summary>
+    /// A checker floor, opaque, reads in the reference pixel by pixel as the picture draws it, seen
+    /// from above, and seen at a grazing view its light over the floor is the picture's, where each
+    /// pixel of the two reads its far squares apart.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The reference reads every material's textures where a path meets them, an opaque floor's as
+    /// a leaf's, so its squares are light and dark where the picture's are rather than its
+    /// texture's mean all over. A pixel at a square's edge takes its paths across both squares
+    /// where the picture reads the texture at the pixel's middle, and the texture's texels, larger
+    /// than a pixel from above, blend at the edge in both alike, so from above the two differ by
+    /// little.
+    /// </para>
+    /// <para>
+    /// The reference reads the texture at its largest level, a far square's texels averaged over
+    /// its pixel by the paths spread across it, and the picture reads a coarser level its slope
+    /// gives, with up to sixteen samples along the floor's long way across the pixel as the
+    /// engine's sampler takes them, which past those samples averages squares the pixel does not
+    /// span. Each average holds the floor's light, so the light over the floor agrees, and pixel
+    /// by pixel the two read apart where the floor's squares grow finer than a pixel, which the
+    /// test says, and its bound leaves room for a device that filters fewer samples along the
+    /// floor. A reference reading the texture at its mean reads each pixel apart by about the
+    /// floor's mean itself, its squares' light and dark both that far from their average.
+    /// </para>
+    /// <para>
+    /// The third case binds the textures as separate ones, as the reference binds them on a device
+    /// binding no array of textures, so a device binding one reads that form too.
+    /// </para>
+    /// </remarks>
+    [SkippableTheory]
+    [InlineData("from above", 0f, 5f, 0f, 0.05, false)]
+    [InlineData("at a grazing view", 9f, 0.4f, -12f, 0.25, false)]
+    [InlineData("from above, its textures bound separately", 0f, 5f, 0f, 0.05, true)]
+    public void ACheckerFloorReadsInTheReferenceAsThePictureDrawsIt(string view, float eyeZ, float eyeY, float lookZ, double apart, bool separately)
+    {
+        Needs.Shaders();
+        var room = GiReference.ArrayRoom;
+        if (separately) GiReference.ArrayRoom = () => 0;
+        try
+        {
+            Checker(view, eyeZ, eyeY, lookZ, apart);
+        }
+        finally
+        {
+            GiReference.ArrayRoom = room;
+        }
+    }
+
+    // The checker floor's case, its view and the bound its pixels lie apart within.
+    private void Checker(string view, float eyeZ, float eyeY, float lookZ, double apart)
+    {
+        const uint wide = 128, high = 72, squares = 32, texels = 256;
+        var supported = false;
+        string? traced = null, read = null;
+        var (askedTrace, askedRead) = (false, false);
+        var checker = new byte[texels * texels * 4];
+        for (var y = 0; y < texels; y++)
+        for (var x = 0; x < texels; x++)
+        {
+            var light = (x * squares / texels + y * squares / texels) % 2 == 0 ? (byte)230 : (byte)25;
+            checker.AsSpan((y * (int)texels + x) * 4, 4).Fill(light);
+            checker[(y * (int)texels + x) * 4 + 3] = 255;
+        }
+        new PictureRun
+        {
+            Width = wide,
+            Height = high,
+            Frames = 900,
+            Scene = ecs =>
+            {
+                var eye = new Vec3(0f, eyeY, eyeZ);
+                var camera = PictureRun.Camera(ecs, eye);
+                // Up is along the floor for the view straight down, which looks along up's own way.
+                ecs.Set(camera, Transform.LookingAt(eye, new Vec3(0f, 0f, lookZ), lookZ == eyeZ ? -Vec3.UnitZ : Vec3.UnitY));
+                Render.SetPostProcessing(camera, new PostSettings { Hdr = true, Msaa = 1 });
+                Render.SetAmbientLight(camera, (1f, 1f, 1f), 0f);
+                var floor = PictureRun.Cube(ecs, Render.CreateMaterial(new MaterialSettings
+                {
+                    BaseColorTexture = Render.CreateImage(checker, texels, texels, srgb: true, mipmaps: true),
+                    Roughness = 1f,
+                }), 40f, new Vec3(0f, -20f, 0f));
+                ecs.SetName(floor, "floor");
+
+                var elevation = 60f * MathF.PI / 180f;
+                var sun = Render.SpawnLight(new LightSettings { Kind = LightKind.Directional, Intensity = 10_000f, Shadows = false });
+                ecs.Add(sun, Transform.LookingAt(new Vec3(MathF.Cos(elevation), MathF.Sin(elevation), 0f), Vec3.Zero, Vec3.UnitY));
+            },
+        }
+            .Do("asking for rays", _ => supported = Shaders.SupportsRayQueries)
+            .Until("ready", _ => !supported || Render.PipelinesReady())
+            .Wait(3)
+            .Until("traced", world => !supported || Read(world.Resource<EcsWorld>(), ref askedTrace, ref traced, ecs => GiReference.BeginReference(ecs, null, 64, bounces: 0)))
+            .Until("read", world => !supported || Read(world.Resource<EcsWorld>(), ref askedRead, ref read, ecs => GiReference.BeginPicture(ecs, null)))
+            .Go();
+        Needs.RayQueries(supported);
+
+        var reference = GiReference.Last!;
+        var picture = GiReference.LastPicture!.Value.Light;
+        var (shown, wanted, differing, pixels) = (0.0, 0.0, 0.0, 0);
+        for (var y = 1; y < (int)high - 1; y++)
+        for (var x = 1; x < (int)wide - 1; x++)
+        {
+            // A pixel whose four neighbors show the floor, since one at the horizon takes its paths
+            // across the floor and the sky.
+            var i = y * (int)wide + x;
+            if (!Shows(reference, i, "floor") || !Shows(reference, i - 1, "floor") || !Shows(reference, i + 1, "floor")
+                || !Shows(reference, i - (int)wide, "floor") || !Shows(reference, i + (int)wide, "floor"))
+                continue;
+            pixels++;
+            var (p, r) = (picture[i * 3 + 1], reference.Light[i * 3 + 1]);
+            (shown, wanted, differing) = (shown + p, wanted + r, differing + Math.Abs(r - p));
+        }
+        output.WriteLine($"{view}, {pixels} pixels: the reference's light over the floor {wanted / shown:0.000} of the picture's, each pixel apart by {differing / shown:0.000} of the picture's mean");
+        Assert.True(pixels > 1000, $"the floor shows whole in {pixels} pixels");
+        Assert.True(Math.Abs(wanted / shown - 1) < 0.05, $"the reference's light over the floor reads {wanted / shown:0.000} of the picture's");
+        Assert.True(differing / shown < apart, $"each pixel of the reference reads apart from the picture's by {differing / shown:0.000} of its mean");
+    }
+
+    /// <summary>
     /// A reference of a wall of full metal holds every pixel a number, a path's draw of its gloss
     /// at the wall landing on the largest of the hash's values.
     /// </summary>

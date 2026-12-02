@@ -60,70 +60,59 @@ StructuredBuffer<GiLights> lights;
 [format("rgba32f")] RWTexture2D<float4> sums;
 [format("r32ui")] RWTexture2D<uint> regions;
 
+// The tracer's numbers below, read from a buffer of storage and copied as the kernel starts rather
+// than bound as loose uniforms, since wgpu refuses a bind group holding an array of textures, as
+// the masks are, beside a uniform buffer.
+struct Asked
+{
+    uint4 counts;
+    uint4 seed;
+    float4 probe;
+};
+StructuredBuffer<Asked> asked;
+
 // x: the samples a pixel this frame adds. y: the number of the first. z: the most faces a path
 // meets. w: the texels a side of the probe's octahedron traced from, or 0 for the camera's picture.
-uniform uint4 counts;
+static uint4 counts;
 
 // x: the seed the camera's paths draw from (GiReference.BeginReference). y: 1 where a camera's
 // path counts only when its first face is a leaf's or a grass card's, the count of those kept in
 // alpha in place of every path's, so a pixel's light is its leaves' alone and the sky and what lies
 // past them between its leaves is left out (GiReference.BeginReference's leaves).
-uniform uint4 seed;
+static uint4 seed;
 
 // Whether the camera's path traced last met a leaf's or a grass card's face first.
 static bool metLeaf = false;
 
 // xyz: the place of the probe traced from where counts.w is above 0. w: 1 where it is a screen
 // probe's, traced along the ways given in `ways`, and 0 where it is a world probe's.
-uniform float4 probe;
+static float4 probe;
 
 // A screen probe's sixteen ways (gi.screenprobe), then the hemisphere's two ways across its surface
 // and its normal, as gi_screen.slang lays its rays out, read where probe.w is 1.
 StructuredBuffer<float4> ways;
 
 // The material buffer's masks (Shaders.MaterialBufferMask), the base color textures, the metallic
-// and roughness textures, the diffuse transmission textures and the normal maps of the cut-out
-// materials its slots hold, a white texel where it has fewer. MASKS of them are bound, 32 or as
-// many of 16 and 8 as the device's sampled textures a stage leave room for, and a mask past them
-// reads as white.
+// and roughness textures, the diffuse transmission textures and the normal maps of every material
+// its slots hold (Shaders.TextureEveryMaterial), a white texel where it has fewer. Where the device
+// indexes an array of textures by a value that differs between threads (MASK_ARRAY), MASKS of them
+// are one array, as many as its room leaves under the most the reference keeps, and otherwise MASKS
+// separate ones, 32 or as many of 16 and 8 as the device's sampled textures a stage leave room for.
+// A mask past them reads as white.
 #ifndef MASKS
 #define MASKS 32
 #endif
-Texture2D mask0;
-Texture2D mask1;
-Texture2D mask2;
-Texture2D mask3;
-Texture2D mask4;
-Texture2D mask5;
-Texture2D mask6;
-Texture2D mask7;
+#if MASK_ARRAY
+Texture2D masks[MASKS];
+#else
+Texture2D mask0, mask1, mask2, mask3, mask4, mask5, mask6, mask7;
 #if MASKS > 8
-Texture2D mask8;
-Texture2D mask9;
-Texture2D mask10;
-Texture2D mask11;
-Texture2D mask12;
-Texture2D mask13;
-Texture2D mask14;
-Texture2D mask15;
+Texture2D mask8, mask9, mask10, mask11, mask12, mask13, mask14, mask15;
 #endif
 #if MASKS > 16
-Texture2D mask16;
-Texture2D mask17;
-Texture2D mask18;
-Texture2D mask19;
-Texture2D mask20;
-Texture2D mask21;
-Texture2D mask22;
-Texture2D mask23;
-Texture2D mask24;
-Texture2D mask25;
-Texture2D mask26;
-Texture2D mask27;
-Texture2D mask28;
-Texture2D mask29;
-Texture2D mask30;
-Texture2D mask31;
+Texture2D mask16, mask17, mask18, mask19, mask20, mask21, mask22, mask23;
+Texture2D mask24, mask25, mask26, mask27, mask28, mask29, mask30, mask31;
+#endif
 #endif
 SamplerState mask_sampler;
 
@@ -141,49 +130,29 @@ static const uint OneSided = 16u;
 // decal lies on lit though the decal is drawn into the shadow map.
 static const float DecalBias = 0.02;
 
-// Mask `index` read at uv, at its largest level.
+// Mask `index` read at uv, at its largest level, a far face's texels averaged over its pixel by the
+// camera's paths spread across the pixel as the picture's coarser levels average them.
 float4 maskAt(int index, float2 uv)
 {
+#if MASK_ARRAY
+    if (index >= MASKS)
+        return float4(1.0);
+    return masks[NonUniformResourceIndex(index)].SampleLevel(mask_sampler, uv, 0.0);
+#else
+#define MASK_AT(i) case i: return mask##i.SampleLevel(mask_sampler, uv, 0.0);
     switch (index)
     {
-    case 0: return mask0.SampleLevel(mask_sampler, uv, 0.0);
-    case 1: return mask1.SampleLevel(mask_sampler, uv, 0.0);
-    case 2: return mask2.SampleLevel(mask_sampler, uv, 0.0);
-    case 3: return mask3.SampleLevel(mask_sampler, uv, 0.0);
-    case 4: return mask4.SampleLevel(mask_sampler, uv, 0.0);
-    case 5: return mask5.SampleLevel(mask_sampler, uv, 0.0);
-    case 6: return mask6.SampleLevel(mask_sampler, uv, 0.0);
-    case 7: return mask7.SampleLevel(mask_sampler, uv, 0.0);
+    MASK_AT(0) MASK_AT(1) MASK_AT(2) MASK_AT(3) MASK_AT(4) MASK_AT(5) MASK_AT(6) MASK_AT(7)
 #if MASKS > 8
-    case 8: return mask8.SampleLevel(mask_sampler, uv, 0.0);
-    case 9: return mask9.SampleLevel(mask_sampler, uv, 0.0);
-    case 10: return mask10.SampleLevel(mask_sampler, uv, 0.0);
-    case 11: return mask11.SampleLevel(mask_sampler, uv, 0.0);
-    case 12: return mask12.SampleLevel(mask_sampler, uv, 0.0);
-    case 13: return mask13.SampleLevel(mask_sampler, uv, 0.0);
-    case 14: return mask14.SampleLevel(mask_sampler, uv, 0.0);
-    case 15: return mask15.SampleLevel(mask_sampler, uv, 0.0);
+    MASK_AT(8) MASK_AT(9) MASK_AT(10) MASK_AT(11) MASK_AT(12) MASK_AT(13) MASK_AT(14) MASK_AT(15)
 #endif
 #if MASKS > 16
-    case 16: return mask16.SampleLevel(mask_sampler, uv, 0.0);
-    case 17: return mask17.SampleLevel(mask_sampler, uv, 0.0);
-    case 18: return mask18.SampleLevel(mask_sampler, uv, 0.0);
-    case 19: return mask19.SampleLevel(mask_sampler, uv, 0.0);
-    case 20: return mask20.SampleLevel(mask_sampler, uv, 0.0);
-    case 21: return mask21.SampleLevel(mask_sampler, uv, 0.0);
-    case 22: return mask22.SampleLevel(mask_sampler, uv, 0.0);
-    case 23: return mask23.SampleLevel(mask_sampler, uv, 0.0);
-    case 24: return mask24.SampleLevel(mask_sampler, uv, 0.0);
-    case 25: return mask25.SampleLevel(mask_sampler, uv, 0.0);
-    case 26: return mask26.SampleLevel(mask_sampler, uv, 0.0);
-    case 27: return mask27.SampleLevel(mask_sampler, uv, 0.0);
-    case 28: return mask28.SampleLevel(mask_sampler, uv, 0.0);
-    case 29: return mask29.SampleLevel(mask_sampler, uv, 0.0);
-    case 30: return mask30.SampleLevel(mask_sampler, uv, 0.0);
-    case 31: return mask31.SampleLevel(mask_sampler, uv, 0.0);
+    MASK_AT(16) MASK_AT(17) MASK_AT(18) MASK_AT(19) MASK_AT(20) MASK_AT(21) MASK_AT(22) MASK_AT(23)
+    MASK_AT(24) MASK_AT(25) MASK_AT(26) MASK_AT(27) MASK_AT(28) MASK_AT(29) MASK_AT(30) MASK_AT(31)
 #endif
     default: return float4(1.0);
     }
+#endif
 }
 
 // The texture coordinates where a ray met its face, from its corners.
@@ -201,7 +170,7 @@ float2 uvAt(RayHit hit)
 float3 colorAt(RayHit hit, Material material)
 {
     int index = int(material.mask);
-    return material.base_color.rgb * (material.alpha_cutoff >= 0.0 && index >= 0 ? maskAt(index, uvAt(hit)).rgb : float3(1.0));
+    return material.base_color.rgb * (index >= 0 ? maskAt(index, uvAt(hit)).rgb : float3(1.0));
 }
 
 // How a face's material lights it, the normal its normal map gives it toward the ray's side, the
@@ -221,7 +190,7 @@ struct Lit
 float3 mappedAt(RayHit hit, Material material, float3 n)
 {
     int index = int(material.normal_mask);
-    if (material.alpha_cutoff < 0.0 || index < 0)
+    if (index < 0)
         return n;
     PoolMesh mesh = meshes[hit.mesh];
     Instance placed = instances[hit.instance];
@@ -290,7 +259,7 @@ Lit litAt(RayHit hit, Material material, float3 n)
     lit.diffuseNormal = lit.shadingNormal;
     float through = material.diffuse_transmission;
     int index = int(material.transmission_mask);
-    if (through > 0.0 && material.alpha_cutoff >= 0.0 && index >= 0)
+    if (through > 0.0 && index >= 0)
         through *= maskAt(index, uvAt(hit)).a;
     lit.through = saturate(through);
     // The side the way out is on, by the face's own normal, or the eye's where the way lies along
@@ -312,7 +281,7 @@ Lit litAt(RayHit hit, Material material, float3 n)
 Material surfacedAt(RayHit hit, Material material)
 {
     int index = int(material.surface_mask);
-    if (material.alpha_cutoff < 0.0 || index < 0)
+    if (index < 0)
         return material;
     float4 surface = maskAt(index, uvAt(hit));
     material.perceptual_roughness *= surface.g;
@@ -713,6 +682,9 @@ float3 trace(GiLights given, float3 origin, float3 way, bool fromCamera, inout u
 [numthreads(8, 8, 1)]
 void main(uint3 id : SV_DispatchThreadID)
 {
+    counts = asked[0].counts;
+    seed = asked[0].seed;
+    probe = asked[0].probe;
     // The sun as Bevy's lighting gives the picture, dimmed and reddened through the camera's air
     // toward it, read at the camera as Bevy reads it and before any thread returns, since a read of
     // the air once a group's threads have parted faults on Mesa's llvmpipe (clouds.slang's

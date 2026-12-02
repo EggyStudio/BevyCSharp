@@ -27,16 +27,19 @@
 //! among the buffer's masks, and a blended material's base color texture, the first [`MOST_MASKS`]
 //! such textures among its slots, which a shader binds to read the cutout, the color, how metallic
 //! and rough the surface is, how much it lets through and which way it faces at a hit, a leaf's
-//! metal its texture's to say where the material's own is one. Every other texture is in it as its
-//! mean (`field_means`), the slot's base color, emission, roughness and metal and the share it lets
-//! through each its factor times its texture's mean, a color's in linear light by its image's sRGB
-//! flag, as global illumination's field paints the surface, since a scene made to be drawn holds
-//! its colors in its textures and leaves its factors white and its metal at one for its map to say.
-//! A tree's impostor stands in for a far tree, turned to the eye as it draws, and its slot's cutoff
-//! is above any alpha, so a ray passes it. A blended material's slot holds as its cutoff the alpha
-//! Bevy's shadow pass discards its texels under, its base color texture among the masks, and says
-//! it is blended and whether Bevy culls its faces' backs, so a ray meets it by its alpha as Bevy
-//! blends it over what lies behind it.
+//! metal its texture's to say where the material's own is one. A buffer whose every material's
+//! textures are asked for ([`texture_every`]) holds those four of each material among its masks, as
+//! many as its maker binds, those saying where a face lies first, so a ray reads a surface as the
+//! picture draws it. Every other texture is in it as its mean (`field_means`), the slot's base
+//! color, emission, roughness and metal and the share it lets through each its factor times its
+//! texture's mean, a color's in linear light by its image's sRGB flag, as global illumination's
+//! field paints the surface, since a scene made to be drawn holds its colors in its textures and
+//! leaves its factors white and its metal at one for its map to say. A tree's impostor stands in
+//! for a far tree, turned to the eye as it draws, and its slot's cutoff is above any alpha, so a
+//! ray passes it. A blended material's slot holds as its cutoff the alpha Bevy's shadow pass
+//! discards its texels under, its base color texture among the masks, and says it is blended and
+//! whether Bevy culls its faces' backs, so a ray meets it by its alpha as Bevy blends it over what
+//! lies behind it.
 
 #![cfg(feature = "render")]
 
@@ -85,11 +88,17 @@ struct Tracked {
     /// What was last written, so a frame on which nothing moved writes nothing.
     written: Vec<u8>,
     /// A material buffer's masks, the textures of its cut-out materials and the base color
-    /// textures of its blended ones, those saying where a face lies first and the others in the
-    /// room left, each in the order their slots give them.
+    /// textures of its blended ones, or of every material where `every` says so, those saying
+    /// where a face lies first and the others in the room left, each in the order their slots give
+    /// them.
     masks: Vec<Handle<bevy::image::Image>>,
-    /// How many of its slots' cut-out and blended textures there was no room for among the masks.
+    /// How many of its slots' textures to be masks there was no room for among the masks.
     unmasked: usize,
+    /// Whether every material's textures are among the masks, not the cut-out and blended ones'
+    /// alone.
+    every: bool,
+    /// The most masks it keeps, [`MOST_MASKS`] but where its maker binds more.
+    most: usize,
 }
 
 /// Every buffer the engine keeps filled with transforms.
@@ -148,10 +157,29 @@ fn create_kind(world: &mut World, capacity: u32, kind: Kind) -> i32 {
             written: Vec::new(),
             masks: Vec::new(),
             unmasked: 0,
+            every: false,
+            most: MOST_MASKS,
         },
     );
 
     key
+}
+
+/// Makes the material buffer `key` keep every material's textures among its masks, up to `most`
+/// of them, from the next frame its slots are written.
+pub fn texture_every(world: &mut World, key: i32, most: u32) -> i32 {
+    let Some(handle) = super::compute::buffer_handle(world, key) else {
+        return status::NO_COMPONENT;
+    };
+    let tracked = world
+        .get_resource_mut::<InstanceBuffers>()
+        .and_then(|buffers| buffers.into_inner().0.get_mut(&handle.id()))
+        .filter(|tracked| tracked.kind == Kind::Materials);
+    let Some(tracked) = tracked else {
+        return status::NO_COMPONENT;
+    };
+    (tracked.every, tracked.most) = (true, most.max(1) as usize);
+    status::OK
 }
 
 /// Puts an entity in a slot of a buffer, or takes the slot's entity out with `None`.
@@ -255,6 +283,7 @@ pub fn write_materials(
         let mut bytes = Vec::with_capacity(tracked.slots.len() * MATERIAL_SLOT_BYTES);
         let mut masks: Vec<Handle<bevy::image::Image>> = Vec::new();
         let mut unmasked: Vec<AssetId<bevy::image::Image>> = Vec::new();
+        let (every, most) = (tracked.every, tracked.most);
 
         // The textures that say where a face lies, each cut-out and blended material's base color
         // texture, take the masks first in the order of the slots, so a scene's decals loaded after
@@ -264,7 +293,7 @@ pub fn write_materials(
                 continue;
             }
             if let Some(texture) = material_of(entity).and_then(|material| cut_out_texture(material, cutoff_of(material.alpha_mode))) {
-                mask_of(&mut masks, &mut unmasked, texture);
+                mask_of(&mut masks, &mut unmasked, texture, most);
             }
         }
 
@@ -286,21 +315,23 @@ pub fn write_materials(
                     let emissive = material.emissive;
                     let reflectance = material.reflectance;
                     let cutoff = cutoff_of(material.alpha_mode);
-                    let mask = cut_out_texture(material, cutoff).map_or(-1.0, |texture| mask_of(&mut masks, &mut unmasked, texture));
+                    let color = if every { material.base_color_texture.as_ref() } else { cut_out_texture(material, cutoff) };
+                    let mask = color.map_or(-1.0, |texture| mask_of(&mut masks, &mut unmasked, texture, most));
                     // A blended material's base color texture alone is among the masks, its alpha
                     // saying where it lies and its color what it is, and its others are taken at
-                    // their means, which leaves the masks' room to a forest's cards.
-                    let cut = cutoff >= 0.0 && !matches!(material.alpha_mode, bevy::material::AlphaMode::Blend);
+                    // their means, which leaves the masks' room to a forest's cards, but in a
+                    // buffer keeping every material's textures.
+                    let cut = every || cutoff >= 0.0 && !matches!(material.alpha_mode, bevy::material::AlphaMode::Blend);
                     let surface = cut
                         .then_some(material.metallic_roughness_texture.as_ref())
                         .flatten()
-                        .map_or(-1.0, |texture| mask_of(&mut masks, &mut unmasked, texture));
+                        .map_or(-1.0, |texture| mask_of(&mut masks, &mut unmasked, texture, most));
                     let through = cut
                         .then_some(material.diffuse_transmission_texture.as_ref())
                         .flatten()
-                        .map_or(-1.0, |texture| mask_of(&mut masks, &mut unmasked, texture));
+                        .map_or(-1.0, |texture| mask_of(&mut masks, &mut unmasked, texture, most));
                     let normal_map = cut.then_some(material.normal_map_texture.as_ref()).flatten();
-                    let bumps = normal_map.map_or(-1.0, |texture| mask_of(&mut masks, &mut unmasked, texture));
+                    let bumps = normal_map.map_or(-1.0, |texture| mask_of(&mut masks, &mut unmasked, texture, most));
                     let two = normal_map.and_then(|texture| images.get(texture)).is_some_and(|image| two_component(image.texture_descriptor.format));
                     let flags = flags_of(material, leaf, two);
                     // A texture a mask holds is read where a ray hits, and every other is taken at
@@ -411,17 +442,18 @@ fn cut_out_texture(material: &bevy::pbr::StandardMaterial, cutoff: f32) -> Optio
 }
 
 /// Which of the buffer's masks a texture is, taking the next where it is none yet and there is
-/// room, or -1 where there is none, the material then cut out or blended by its base color's alpha
-/// alone and the texture counted among those left out.
+/// room among `most`, or -1 where there is none, the material then cut out or blended by its base
+/// color's alpha alone, the texture taken at its mean and counted among those left out.
 fn mask_of(
     masks: &mut Vec<Handle<bevy::image::Image>>,
     unmasked: &mut Vec<AssetId<bevy::image::Image>>,
     texture: &Handle<bevy::image::Image>,
+    most: usize,
 ) -> f32 {
     if let Some(index) = masks.iter().position(|mask| mask.id() == texture.id()) {
         return index as f32;
     }
-    if masks.len() >= MOST_MASKS {
+    if masks.len() >= most {
         if !unmasked.contains(&texture.id()) {
             unmasked.push(texture.id());
         }
@@ -448,8 +480,8 @@ pub fn mask(world: &mut World, key: i32, index: u32) -> i32 {
     }
 }
 
-/// How many cut-out and blended textures the slots of the material buffer `key` name that there
-/// was no room for among its masks, or [`status::NO_COMPONENT`] where it is no material buffer.
+/// How many textures to be masks the slots of the material buffer `key` name that there was no
+/// room for among its masks, or [`status::NO_COMPONENT`] where it is no material buffer.
 pub fn unmasked(world: &mut World, key: i32) -> i32 {
     let Some(handle) = super::compute::buffer_handle(world, key) else {
         return status::NO_COMPONENT;
@@ -518,16 +550,16 @@ mod tests {
         let (mut masks, mut unmasked) = (Vec::new(), Vec::new());
         let textures: Vec<Handle<bevy::image::Image>> =
             (0..=MOST_MASKS as u128 + 1).map(|n| Handle::Uuid(bevy::asset::uuid::Uuid::from_u128(n + 1), Default::default())).collect();
-        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[0]), 0.0);
-        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[1]), 1.0);
-        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[0]), 0.0);
+        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[0], MOST_MASKS), 0.0);
+        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[1], MOST_MASKS), 1.0);
+        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[0], MOST_MASKS), 0.0);
         for texture in &textures[2..MOST_MASKS] {
-            mask_of(&mut masks, &mut unmasked, texture);
+            mask_of(&mut masks, &mut unmasked, texture, MOST_MASKS);
         }
         assert!(unmasked.is_empty());
-        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[MOST_MASKS]), -1.0);
-        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[MOST_MASKS]), -1.0);
-        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[MOST_MASKS + 1]), -1.0);
+        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[MOST_MASKS], MOST_MASKS), -1.0);
+        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[MOST_MASKS], MOST_MASKS), -1.0);
+        assert_eq!(mask_of(&mut masks, &mut unmasked, &textures[MOST_MASKS + 1], MOST_MASKS), -1.0);
         assert_eq!(masks.len(), MOST_MASKS);
         assert_eq!(unmasked.len(), 2);
     }
@@ -550,6 +582,8 @@ mod tests {
                 written: Vec::new(),
                 masks: Vec::new(),
                 unmasked: 0,
+                every: false,
+                most: MOST_MASKS,
             };
             buffers.0.insert(tracked.handle.id(), tracked);
         }

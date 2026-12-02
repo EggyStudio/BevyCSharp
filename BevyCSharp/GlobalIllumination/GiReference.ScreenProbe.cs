@@ -132,8 +132,8 @@ internal static unsafe partial class GiReference
                 job.Regions = Shaders.CreateImage(32, 1, ShaderImageFormat.R32UInt);
                 rays.Trace.SetRayScene("scene", rays.Scene).SetBuffer("vertices", rays.Pool.Vertices).SetBuffer("indices", rays.Pool.Indices)
                     .SetBuffer("meshes", rays.Pool.Meshes).SetBuffer("instances", rays.Instances).SetBuffer("materials", rays.Materials)
-                    .SetBuffer("lights", rays.Lights).SetBuffer("ways", rays.Ways).SetTexture("sums", job.Sums).SetTexture("regions", job.Regions)
-                    .Set("probe", new Vector4(log[2].X, log[2].Y, log[2].Z, 1f));
+                    .SetBuffer("lights", rays.Lights).SetBuffer("ways", rays.Ways).SetTexture("sums", job.Sums).SetTexture("regions", job.Regions);
+                AskProbe(rays, new Vector4(log[2].X, log[2].Y, log[2].Z, 1f));
                 Shaders.SetEngineViewDispatches(job.Camera, Owner, ViewDispatch.PerPixel(rays.Trace, FramePoint.BeforeTonemapping));
                 (job.Stage, job.Frames) = (ScreenStage.Tracing, 0);
                 return null;
@@ -151,7 +151,7 @@ internal static unsafe partial class GiReference
                 var share = Math.Min(MostAFrame, job.Samples - job.Added);
                 ReadOnlySpan<uint> counts = [(uint)share, (uint)job.Added, (uint)job.Faces, 16];
                 BindMasks(rays);
-                rays.Trace.SetNumbers("counts", 4, counts);
+                Ask(rays, 0, counts);
                 job.Added += share;
                 return null;
             default:
@@ -242,7 +242,7 @@ internal static unsafe partial class GiReference
             if (handle.IsValid) AssetServer.Release(handle);
         // The camera's reference, which the tracer is shared with, starts again on the camera's
         // own.
-        _rays?.Trace.Set("probe", Vector4.Zero);
+        if (_rays is { } held) AskProbe(held, Vector4.Zero);
         _screenProbe = null;
     }
 }

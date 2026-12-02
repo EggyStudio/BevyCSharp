@@ -5529,6 +5529,97 @@ process, on the macOS suites of the push run and the pack run of `35ca43b1` and 
     44059324245 on `364cac79` green, the test reading after a full compacting collection and failing
     with the fault put back.
 
+60. **The pack run with publish on `ca8c50b4` is red in two jobs, a renderer pair's part stopped at
+    its memory cap and the first captures job one picture off, so no package is published.** Run
+    43773833500 ended at 02:06 on 2026-11-16 with the pack job skipped, 0.6.134 not on nuget. In the
+    pair of parts 3 and 4, part 3 passed 91 in 26 m 11 s, and part 4 was stopped by the guard after
+    9 m 9 s, reading 3.91 GB past its cap of 3.90 GB, 4,715 MB at most, 44 tests without a result;
+    the same part passed alone in the push's run, and the other six pairs ended whole, the largest
+    at 5,524 MB. By the coder's first reading the guard counts its own test host alone and a pair's
+    parts run one after the other, so the part crossed the cap by itself, in the tree canopy's test,
+    4,394 MB resident on the push and 4,715 in the pack, with five other parts at 4.2 to 5.5 GB. The
+    coder samples the part's memory against each test's end, mends what is kept across tests where
+    it climbs, and sets the renderer job's cap by what the runner gives one host. In the first
+    captures job compute_shader_game_of_life differs in 7.6 percent of its pixels where 2.0 are
+    allowed, the log saying 118 steps by two seconds in frame 125; the same picture moved by the
+    same share on 2026-11-11, when the runner ran a step apart from the picture's. The coder says
+    how many steps the picture holds and makes the capture take its shot at a count of steps and not
+    at a time, so a runner a step ahead draws the same picture. The digest job failed only as the
+    sum of these. Every other job is green, the fourteen parts' other pairs, the three systems,
+    Fedora's captures, the games and the soak. The commits waiting are pushed for their build run,
+    and the pack run with publish follows the mend of both. Written at 02:07 on 2026-11-16.
+
+61. **The build run of `44484bf1` is red in two of the ten renderer parts, each stopped at the
+    memory cap of Verdict 60.** In run 43784334694, ended at 02:59 on 2026-11-16, part 2 stopped
+    after 15 m 31 s with the guard reading 3.91 GB past its cap of 3.90 GB, 4,768 MB resident at
+    most, 1 test passed and 156 without a result; part 9 stopped after 11 m 39 s at 3.95 GB, 4,384
+    MB at most, 1 passed and 133 without a result. The digest is red after them and all else is
+    green. Fourteen parts held under the cap on the push before and ten do not, a part's test host
+    holding more the more tests it runs, so memory climbs with the tests run and the re-lay moved
+    two parts over the line. It is the cause Verdict 60 names, met on a push. Asked with Verdict
+    60's mend and before any other commit, the climb found by the sample of memory per test and
+    mended if it is held memory, the cap then set by what a runner gives one host, and a part that
+    passes 80% of its cap saying so in the digest, so the next re-lay is warned before it is
+    stopped. Checked at 03:00.
+
+62. **The pack run with publish on `db8afed6` is red in the Linux job alone, the memory guard's own
+    test reading no growth.** Run 43828541813, ended at 11:21 on 2026-11-16, job 133168010121,
+    nothing published. `MemoryGuardTests.TheMemoryHeldIsReadAsItGrows` wrote a byte a page into 256
+    MB taken from the system and read the process at 595,763,200 bytes before and 595,832,832 after,
+    where 192 MB of growth are asked. The suite had 1,285 passed, 1 failed, 851 skipped. The same
+    test passed in the build runs of `6ae94ed5`, `db8afed6` and `6677ae12`. Asked, the cause shown
+    and not guessed (the C allocator handing the block from pages an earlier test freed and the
+    process still held resident is the first to rule in or out, the order of the pack run's Linux
+    job against the build run's the second), a test that fails the same way on this machine, and the
+    mend, which may be the test's (memory taken where the allocator cannot reuse held pages) or the
+    guard's reading. The pack run starts again on the mend's commit once its build run is green.
+
+63. **The build run on `e0618f1b` is red in one renderer part, ended at its time limit.** Run
+    43870104421, ended at 15:21 on 2026-11-16, job 133313157886, renderer part 7 on lavapipe, with
+    the digest job red after it. The part ended at its limit of 45 minutes with 71 tests without a
+    result, the last to end `BounceRoomsTests.WithTheScreenProbesEachRoomLiesWithin3DEnginesBound`,
+    holding 1,411 MB. The same part took 31 m 15 s at `7908f95a` and 31 m 21 s at `6677ae12` with 69
+    passed and 2 skipped, and part 4 took 41 minutes in this run, so the commit that keeps a
+    camera's passes to its viewport made drawing slower on a device that draws on the processor, or
+    one test stands. Asked, at 15:22 on 2026-11-16, the part's classes timed on lavapipe at
+    `7908f95a` and at `e0618f1b`, the test or the pass that carries the difference named (the copy
+    of the picture outside a viewport, where a camera without a viewport may take it too), and the
+    mend, a camera drawing the whole window doing no more than before. The second commit of the item
+    is held until then.
+
+64. **The pack run with publish on `7908f95a` is red in renderer parts 9 and 10, both ended at their
+    time limit.** Run 43869994859, job 133313146830, read at 15:54 on 2026-11-16 while its drive job
+    still ran, nothing published. Part 9 ended at 45 minutes holding 4,628 MB, the last test to end
+    `GlobalIlluminationTests.AClosedRoomOfSmoothWhiteWallsReadsItsLightPastTheDirectAsItsReference`,
+    and part 10 at 45 minutes holding 1,237 MB, the last to end
+    `BounceRoomsTests.WithTheScreenProbesEachRoomLiesWithin3DEnginesBound`, the test Verdict 63's
+    part ended after, with output written until the end in each. This commit holds none of the
+    viewport's change and its own build run 43861457506 passed the same classes in 31 minutes two
+    hours before, so Verdict 63's reading, the viewport's commit as the cause, does not stand alone.
+    Either the runners of that hour drew slowly or the classes of global illumination stand at times
+    after that test. The failed jobs of run 43870104421 are started again to tell the two apart.
+    Asked, the same timing as Verdict 63's at both commits, and whether a test after the bounce
+    rooms' can wait on a frame that does not come.
+
+93. **The paint mend's commit runs part 7 on the software device past its 45 minutes.** In run
+    44919368444 on `789886e0`, read at 17:56 on 2026-11-21, renderer part 7 ended at its time limit
+    after 45 minutes with no test's result, 82 without one, 2,886 MB at most, the last test to end
+    one of `BounceRoomsTests.WithTheScreenProbesEachRoomLiesWithin3DEnginesBound`; the other eleven
+    parts, the three systems and the bridge passed. The run before, on `eef32314`, passed part 7.
+    Between the two lie the paint's atomic maximum, the cleared paint where a nearer code takes a
+    cell, and one new test. Find from the two runs' part 7 pages which tests the part holds and what
+    each took before, time the splat on lavapipe before and after, and mend the cost or the part's
+    split; a larger time limit is no mend. Settled when a run on the mend passes part 7 with its
+    minutes stated.
+
+94. **The build on `284819d0` is red on one test, in the macOS, Linux and renderer jobs alike.**
+    Read at 20:30 on 2026-11-22 from the jobs' logs.
+    `ScriptedRunTests.ARunThatFailsPutsTheTestersSettingsBack` looks for "the player did not walk
+    north" in a failed course's output and finds a course that ended another way, 1 failed of 1,643
+    on macOS. The session names the mend as part of step 3's commit. The mend goes up with item
+    156's second part and step 3 together, over the red, and the verdict settles on that run's
+    green.
+
 ## Decisions
 
 1. **Commits stay local.** The owner pushes `main` by hand, and the working session commits and does
@@ -15321,6 +15412,476 @@ difference at twice, red lighter and blue darker.
 Handoff. The shade's read is closed with this reading and changes no default. Next in order is the
 Mie swap of `ScatteringTerm.Earth`, then item 138's read, taking the RadianceCascades passes with
 the open box test turned on. A fresh session reads this Reply and the box test's first.
+
+NormTests passed, 19.
+
+163. Done. `window.scaling` reads Linear, Nearest and Sharp, Linear by default, and Integer is gone
+with no fourth choice kept. Sharp fills the screen at any ratio as the other two do. A window pixel
+inside a picture pixel takes it whole, and one across an edge blends the two picture pixels either
+side by the share of its width past the edge, so every picture pixel is a block of one width with
+one blended window pixel at most on an edge. At a whole ratio no window pixel crosses an edge, and
+it equals Nearest.
+
+The blend is worked out from the ratio itself and not from the largest whole number under it. At one
+and a half that number is one, so the picture scaled by it is the picture as it stands, and the
+linear filter bringing it to the screen blends every window pixel, which is Linear and leaves no
+even block where the item asks for blocks with one blended pixel at most. Moving each sample toward
+its picture pixel's middle by the ratio gives those blocks, and at a whole ratio the two ways agree.
+
+The shader reads the four picture pixels round a sample with loads and blends them by the shares it
+works out, rather than leaving the blend to the linear filter, because the filter's weights are
+fixed point and a sample a float's step from a picture pixel's middle can take a part of the next
+one and move a color by a level. A share under half of a 256th is taken as none, which absorbs the
+float error of the ratio read from the step across a window pixel, so a whole ratio equals Nearest
+to the bit. The linear and nearest scalings keep the sampler, and the sharp one has an entry point
+for each of the three color spaces a picture is kept in, chosen when the pipeline is specialized,
+since the bridge's WGSL has no preprocessor.
+
+A fault of item 161 was found on the way and is mended here. The copy to the window ran in the same
+place as Bevy's interface pass and the rounded corners, after the camera's effects and before Bevy's
+own copy, with nothing ordering it against them, and it ran first, so a scaled camera's picture
+reached the window without Bevy's interface. The storm's pictures held the camera's clear color
+alone until the copy was ordered after Bevy's `ui_pass` and after `DrawCorners`, a set the corners'
+system joins. The corners and Bevy's interface stay unordered against each other, which this item
+leaves as it is.
+
+The tests. The window storm lays a noise picture of 450 by 225 over its camera's interface, and in
+borderless fullscreen in its window of 900 by 450 it reads the window with the nearest and the sharp
+scaling at 450 by 225 and at 600 by 300. At a ratio of two the sharp picture equals the nearest one
+at every pixel of 900 by 450. At one and a half the 180,000 window pixels inside a picture pixel
+equal the nearest scaling's, and the 225,000 across an edge lie within a level of the picture pixels
+round them, read from the nearest scaling's picture, with none black, so the picture covers the
+window. Each reading fails on a picture that is not the noise, as the pictures were before the
+copy's order was set, and with the linear scaling in the sharp one's place 404,996 of 405,000 pixels
+differ at two and 23 of the 180,000 inside a picture pixel are equal at one and a half. These two
+take the place of the integer scaling's test. The storm passed under Xvfb, 5 of 5 beside the window
+settings' 2, and the workflow's count follows. The bridge's tests of the plan hold that the sharp
+scaling fills the screen, and its validation of the shader lists the six entry points.
+
+The sheet, `2026-11-23-item-163-window-scaling.webp`, retakes the four modes and borderless at and
+under the screen's size on a headless mutter's virtual screen, and puts the sharp scaling in the
+integer's column at 960 by 540 and at 1280 by 720, with sharp against nearest beside it. At two the
+crop's 104 differing pixels of 32,400 lie in whole blocks where the scene moved a little between the
+captures, and nearest and sharp have the same 197 uneven blocks of 2 by 2 across the whole screen.
+At one and a half each picture pixel is one whole screen pixel and half of one blended with its
+neighbor. In the readings and the dump, sent to the owner.
+
+The guides. The window guide's Integer sentence gives way to Sharp's, the tools guide's row names
+the three choices, the window settings' help and the bridge's config say the sharp scaling, and the
+cheatsheet, which names no scaling, comes out unchanged.
+
+ABI 331. The scaling's number two means the sharp scaling where it meant the integer one, so a
+bridge of item 161 beside this library would draw Integer when Sharp is asked, and the number moves
+so the load refuses it. The public listing is unchanged, the scaling's enum being internal.
+
+The bridge checks clean on its three profiles, its tests pass, 126 with no feature and 237 with
+render, and native/Cargo.lock is unmoved.
+
+The whole suite passed from one tree on an editor bridge with meshlets and Solari, 2,209 passed, 0
+failed and 8 skipped, 2,217 in all where the listing is 2,206, the solution built with no warning,
+in 13 parts and the rest. Five of the skips are the storm's, which passed under Xvfb as said above.
+The comments of the files touched lie within 100 columns (N 4.12).
+
+Shared: 3DEngine keeps Integer among its choices (`WindowScaling.cs`). The sharp scaling here, a
+blend by the share of a window pixel past a picture pixel's edge read with four loads, is the model
+if it takes Sharp in Integer's place.
+
+NormTests passed, 19.
+
+162. Read, and no mend. The view is the meadow's near wall at 8:00 from (14, 1.8, 60) toward (6,
+-0.5, 45), its part in the east wall's shadow with the sunlit paving to its left and the floor
+before it in the same shadow for the rays' 4 m reach, a box of 350 by 191 pixels the wall fills to
+82%, in thirds across and halves down. The far wall, the one shaded wall with sunlit paving close
+before it, stands behind the forest once every tree is dressed. Both references were traced at 256
+paths a pixel once the trees were dressed, 235 meshes, each with its own regions, since a region's
+number differs between traces. Each figure is the mean of 16 frames, the first bounce with
+`gi.bounces 0` over the reference of one bounce, and settled with every bounce over the reference of
+every bounce.
+
+| Part | First bounce over one bounce | Settled over every bounce |
+|---|---|---|
+| Top left | 1.25 | 1.02 |
+| Top middle | 1.12 | 0.98 |
+| Top right | 1.09 | 0.97 |
+| Bottom left | 1.30 | 1.06 |
+| Bottom middle | 1.19 | 1.02 |
+| Bottom right | 1.16 | 1.02 |
+| Whole wall | 1.17 | 1.01 |
+
+The worst part is the bottom left and a good one the top right. Six screen probes in each part were
+read with `gi.screenprobe` at 128 paths a way and one bounce while the probes held the first bounce,
+and each ray's light is set beside the reference's along the same way, weighed as the probe weighs
+it, in luminance. A ray ends within reach on the picture or through the field, and past it on the
+world's light beyond its reach or through the field past it.
+
+| Rays | Within reach | Light, traced | Past reach | Light, traced |
+|---|---|---|---|---|
+| Bottom left, 1.30 | 42% | 0.000, 0.000 | 58% | 0.212, 0.208 |
+| Top right, 1.09 | 30% | 0.000, 0.000 | 70% | 0.167, 0.146 |
+| All six parts | 35% | 0.000, 0.000 | 65% | 0.180, 0.155 |
+
+The hits within reach meet the shaded floor and the wall itself, which hold no light at the first
+bounce, and the reference agrees at none. Of the 376 rays past reach, 364 took the world's light
+beyond their reach and 12 went through the field past it.
+
+The surplus is here too, a sixth over the whole wall where the other engine's was 2.3 times, and as
+there it rides on the rays that end past their reach, 1.16 times their traced light over the 36
+probes while every hit within reach agrees, but in the worst part those rays read 1.02 of theirs, so
+its 1.30 comes from elsewhere than its rays' light.
+
+The probes read stand on tiles of all sixteen places their rays leave their texels from, two or
+three a place. A first reading spaced its probes four tiles apart down the wall, which put all 36 on
+one row of the four tiles by four, and their sixteen ways read 1.70 times the light drawn across the
+hemisphere at the same probes where the spread ones read 1.16. Its rays past reach read 1.18 of
+their traced light, near the spread reading's, so the rays' figures hold either way, and the place
+moves only what a probe's ways see.
+
+The sheet, `2026-11-23-item-162-first-bounce-wall.webp`, outlines the six parts on the view with
+each part's two figures, rings the probes read and repeats the rays' figures. In the readings and
+the dump, sent to the owner.
+
+Shared: 3DEngine's screen probes take one of sixteen places by tile too (`BounceRoomsTests.cs`), so
+a reading of a few of its probes set at an even spacing may stand on one row of places, as the first
+reading here did, and read the places beside the light.
+
+NormTests passed, 19.
+
+164. Done. The window's size and the picture's are settings of their own, each native until set.
+`window.resolution` takes the place of `window.width` and `window.height` and is `native`, a size
+the screen lists, or any width by height from the console. It is the window's size in windowed and
+borderless and the screen's mode in fullscreen, and borderless fullscreen covers the screen and
+reads none. Fullscreen takes only a listed size and a window any size up to the screen's, so a
+larger one is refused with the screen's size as the reason and the window keeps its own, and a size
+kept in the file that the next start's screen cannot take opens the window at native with a warning.
+
+The render page holds `render.scale`, `render.filter`, `render.aspect`, `render.fit` and
+`render.fps_limit`, each kept in the file by its text. The picture is the window's size times the
+scale, from above 0% to 200%, cut to the aspect's shape where one is set, the largest of that shape
+inside it. The aspect offers native, 16:9, 16:10, 21:9 and 4:3 and takes any ratio from the console,
+the fit is Fit or Stretch, and the frame cap is off or 1 to 1000, a wait at the main world's end
+that sleeps to two milliseconds short of the frame's time and spins through them. `interface.scale`
+sizes the panels, the console and the overlay, native being the display's scale factor, from 50% to
+400%, with the fonts rasterized again at the new density as it changes. Nothing in the engine
+changes the scale by itself.
+
+A game sets the whole picture at once through `Render.Picture`, a `Picture` of the scale, an
+optional exact size, the aspect, the fit and the filter, and reads the size in use and the part of
+the window it stands in through `Render.PictureSize` and `Render.PictureArea`. A set from code
+writes the page's values as a program does, so the panel reads them and the file keeps the player's.
+While the game holds an exact size, `render.scale` is kept unused and its row is locked with the
+reason, and setting the size back to none brings the scale back. No setting keeps an exact size.
+
+Each camera on the window takes the picture's shape and keeps its viewport's share of it, so the
+pointer and picking reach the scene through Bevy's logical viewport as they do unscaled, and a
+stretched picture's picking rays are cast again by its stretch. The picture is copied to the window
+in the place of Bevy's own copy, by the filter where it is brought up and by an average of four
+samples where it is brought down, whatever the filter says. Bevy's interface is drawn after it at
+the window's size on a camera of its own, spawned only while some camera is scaled and no ImGui
+camera takes the interface, so a run whose pictures are their windows' own keeps the entities it
+had. A node covers the whole window unless `Ui.SetOnPicture` keeps it over the picture's part, and
+ImGui's panels, the console and the overlay take the whole window always.
+
+Two of Bevy's caches were met on the way. Bevy makes one depth texture for all the 2D cameras on a
+target, and one picture for the cameras on a target whose uses, format and multisampling match, each
+at the first camera's size, which held while every camera drew at its window's size. A scaled 2D
+camera beside the interface's camera gave wgpu a pass of two sizes, and the app quit on its first
+frame with a picture, as the storm did before both were met. A 2D view whose depth is unlike its
+size is given one of its own after Bevy's, and both interface cameras ask a use of their picture no
+game camera asks, so each has a picture of its own at the window's size.
+
+The panel listed a page's rows by name, so the order the item gives waited on the Diagnostics
+module, whose `Setting.Order` (162f7f0) this batch pins. The window page reads mode, resolution,
+resizable, monitor and vsync, the render page scale, filter, aspect, fit and fps_limit, and
+`interface.scale` stands on its own page.
+
+The tests. The window page's and the render page's hold each setting's native choice, its offers and
+its order, a start reading each value from the file by its text with a refused line leaving the one
+before it standing, and a run with no window refusing each set with the reason. `Render.Picture`
+sets the page, its exact size locks `render.scale` with the reason and lets it go, the file keeping
+the player's, and five pictures out of range are refused. `interface.scale` reads the display's
+scale until a share is set. The window storm under Xvfb sets its window through `window.resolution`,
+covering the screen at the screen's size and refusing 2560x1440 with the reason, and reads the
+nearest and the sharp filter at a ratio of two by a scale of 50% and of one and a half by an exact
+size of 600 by 300, which hold as they did. Two tests join it. A 4:3 picture in the window of 900 by
+450 fitted has 150 black columns at either side and no black pixel between, stretched has none, and
+a node kept over the fitted picture stands 600 by 450 about the window's middle. Under a picture of
+450 by 225 the interface's whole node lays out at 900 by 450. The storm passed 7 of 7 beside the
+settings' 6, and the workflow's count follows.
+
+The sheet, `2026-11-23-item-164-window-picture.webp`, shows the feature test in borderless
+fullscreen on a headless mutter's virtual screen of 1920 by 1080, a 4:3 picture beside the screen's
+own shape, fitted and stretched, a scale of 67% in the three filters on one crop with sharp against
+nearest beside them, 17,001 of the crop's 32,400 pixels differing at the picture pixels' edges, and
+the render and window pages drawn at the screen's size over a picture at 67%. In the readings and
+the dump, sent to the owner.
+
+The guides. The window guide's settings follow the resolution, the render page, a game's picture and
+the interface, with a block of a game's code that compiles. The tools guide's table names the
+window's five settings, the render page's five and `interface.scale`. The cameras guide says a
+camera on a scaled window draws into the picture and keeps its viewport's share. The cheatsheet
+gains `Ui.SetOnPicture` and recasts `Window.SetMode`.
+
+ABI 332. The config's tail carries the picture's size, share, aspect, fit and filter and the frame
+cap in the place of the scaled flag and the scaling, `bcs_window_set_scaling` gives way to
+`bcs_window_set_picture`, and `bcs_window_picture`, `bcs_window_node_on_picture` and
+`bcs_window_set_frame_limit` join it.
+
+The public listing loses `NativeConfig.Scaled` and `NativeConfig.Scaling`, whose meaning moved to
+the picture's fields, and gains `Picture`, `PictureFit`, `PictureFilter`, `Render.Picture`,
+`Render.PictureSize`, `Render.PictureArea`, `Ui.SetOnPicture` and the config's eight fields.
+`Window.SetScaling` and `WindowScaling` were internal.
+
+The bridge checks clean on its three profiles, its tests pass, 126 with no feature and 241 with
+render, and native/Cargo.lock is unmoved.
+
+The whole suite passed from one tree on an editor bridge with meshlets and Solari, 2,213 passed, 0
+failed and 10 skipped, 2,223 in all where the listing is 2,212, the solution built with no warning,
+in 13 parts and the rest. Seven of the skips are the storm's, which passed under Xvfb as said above.
+The comments of the files touched lie within 100 columns (N 4.12). Four phrases of the comments and
+the cameras guide were recast after it for words STYLE.md keeps out, and the build and NormTests
+held after them.
+
+Shared: Bevy keeps one depth texture and one picture for the cameras on a target at the first
+camera's size, so a camera drawn at a size unlike its window's needs both of its own beside a camera
+at the window's. A renderer whose scene and interface leave one pass for two meets the same choice
+of which size each texture takes.
+
+NormTests passed, 19.
+
+150. The second part done. A pack's fitting names the field global illumination is traced through
+and the quality its probes are traced at, `PackLight` in the feature test's `Packs.cs`, and while
+the scene stands with global illumination on, `Applied.cs` asks for that quality and `Field.cs` for
+that field, once each time the scene or the probes change, so a `field.set` typed between holds.
+Sponza takes four cascades of 0.125 m cells, a far cascade of 100 m and High, as the sibling's
+Sponza does. The Bistro takes High and a far cascade of 240 m with cells of 0.25 m rather than the
+0.125 the item names, as the sibling's Bistro holds them, since at 0.125 m the fourth cascade
+reaches 64 m of a street longer than that. Taking the scene away puts back the feature test's own
+field, four cascades of 0.25 m and none far, and the quality chosen on the panel.
+
+`gi.state` on the feature test offscreen read High, five cascades with the far one of 2 m cells and
+the finest of 0.125 m while Sponza stood, and Medium, four cascades of 0.25 m and none far, once
+`scene.unload` had taken it away. The Bistro read High, five cascades with the far one of 4.5 m
+cells and the finest of 0.25 m while it stood, and Medium again after.
+
+The sheet is `.github/assets/readings/2026-11-25-item-150-atrium-fitting.webp`, Sponza's atrium from
+the sibling's view at 12:17 at latitude -4.25 under the feature test's lens, since the camera in
+physical numbers is the third part. With the cascades on, the picture's mean is 30.4 of 255 under
+the feature test's own field and 31.0 under the fitting, 10% of it lighter by more than four levels
+and 8% darker. The lighter part is the arch and the door at the nave's far end, and the darker is
+scattered over the faces of the columns and the walls. With the cascades off both read 116.8, Bevy's
+ambient light on every surface unshadowed, so the fitting closes little of the gap between the two,
+which the third to fifth parts take up.
+
+No public API changed (N 2.4). The whole suite passed on an editor bridge with meshlets and Solari,
+2,213 passed, 0 failed and 10 skipped, 2,223 in all where the listing is 2,212, the solution built
+with no warning, in 14 parts and the rest. Seven of the skips are the storm's, and the window tests
+passed under Xvfb, 13 of 13. The comments of the files touched lie within 100 columns (N 4.12).
+
+157 follows 150's parts, its first half binding the module's `gatherSurface` at e042398 in place of
+`gi_light.slang`'s choice and fade of the finest cascade, and `field_stamp.slang`'s call of
+`stampCell` mended on the same move of the pointer.
+
+Shared: a scene's fitting names its field's cells, its far cascade and its quality, Sponza 0.125 m,
+100 m and High and the Bistro 0.25 m, 240 m and High, as the sibling's do, and here they hold only
+while the scene stands, the player's own coming back as it goes.
+
+NormTests passed, 19.
+
+150. The third part done. Where a scene pack stands and the eye is within 500 m of it,
+`Packs.InPlace` in the feature test, the day is in physical numbers, the sun 120,000 lux above the
+air (`DayNight.ClearSun`) and the camera at ISO 200, 1/200 s and f/16, EV 14.64
+(`DayNight.SunnyLens`), which `Applied.cs` holds by day there in place of Bevy's EV 9.7. The moon,
+the ambient light and the night sky are raised from the day's terms by as much as the sun, 9.6
+times, through the lens scale the night's lenses use, so they keep their measure to it, and the
+night's lenses are as they were. `entity.get Sun` read 12,500 before Sponza stood, 120,000 while it
+stood and the eye was in its place, and 12,500 after `scene.unload`. The sibling's sun is 120,000
+times the sine of its height with 5,000 at least, and the one here is 120,000 at every height as the
+item names it, the atmosphere dimming a low sun, which at the sheet's 84 degrees differs by under
+one percent.
+
+The sheet is 2026-11-25-item-150-physical-day.webp, Sponza's atrium at the sibling's view at 12:17
+with Sponza's field at High, in three rows of cascades on, off and on less off at 96 levels. Under
+the day's own numbers and AgX the means read 31.0 on and 116.7 off. Under the physical day and AgX
+they read 11.6 and 66.2, and under the physical day and the day's look 14.4 and 63.2. In every row
+every pixel past the frame counter is darker with the cascades on, since with them off the fill of
+1,000 lights the shade. Held at the sunny lens the sunlit floor sits well under white, and the shade
+the probes light reads near black, as the sibling's comment says of its own atrium, which starts
+metered for that reason and holds these values on a key. Which stays, the day's look or the plain
+curve, and the lens held or metered, is the review's after the sheet, and the panel's look is
+unchanged until then.
+
+No public API changes, the members being the feature test's own. Comment lines kept to 100 columns
+(N 4.12). The whole suite after the last change, 2,213 passed, 0 failed and 10 skipped, 2,223 in all
+against a listing of 2,212, no run aborted.
+
+NormTests passed, 19.
+
+150. The fourth part, a read, with the third part's ruling put in place. Where a scene pack stands,
+`Applied.cs` gives the camera AgX's plain curve with no look and holds the exposure at the place's
+lens with no metering, whatever the panel's tonemapper, look and auto exposure hold, and
+`DayNight.cs` leaves the day's look off the camera there. The panel's settings are left as they are,
+so the rest of the map keeps them.
+
+The third part's Reply said the fill of 1,000 lights the shade with the cascades off, and it does
+not. `gi.set` is the engine's command and leaves the feature test's settings as they are, so
+`Applied.Probed` stays true and the ambient light stays the sky's 80 in the day's terms. With the
+cascades off the shade is lit by that and by Bevy's light from the atmosphere's sky, both of which
+the light pass takes back while the cascades are on, so the sheets' off pictures are Bevy's own
+light under the sky.
+
+The sheet is 2026-11-25-item-150-forward-and-occlusion.webp, the atrium under the physical day and
+AgX. After the reflections are turned on and off, `Applied.cs` turns deferred rendering off, Bevy's
+materials are drawn forward, and the camera keeps the G-buffer the field asked for with nothing
+written into it. The probes are traced as before, `gi.state` reading High with five cascades built,
+and the light pass reads nothing, takes nothing back and adds nothing, so the picture with the
+cascades on reads 66.2, as with them off, against 11.6 as the scene starts. The probes' light does
+not survive the toggle. A mend, offered for the review's word, keeps Bevy's materials deferred in
+the bridge while any camera's engine prepass asks for the G-buffer,
+`Render.SetDeferredRendering(false)` taking them forward once none asks, as the field's remarks
+promise for the camera it lies around. The narrower one is `Applied.cs` leaving deferred on while
+`Probed`.
+
+With Bevy's ambient occlusion on and the cascades on, the atrium reads 7.5 against 11.6, 78% of it
+black under 2 levels of 255 against 31%, and 37% darker by over 4 levels. The light pass takes back
+Bevy's ambient and environment light times the material's own occlusion alone (`gi_light.slang` line
+656, `bcs_pass_deferred.slang` line 23), while Bevy gave it times the lesser of that and its
+screen-space occlusion (`deferred_lighting.wesl` lines 65 to 69 in bevy_pbr 0.20). Where the
+screen-space occlusion darkens, more is taken back than was given and the shade goes below nothing,
+and the probes' light is not darkened by it at all. Off by default, the occlusion stays off until
+the pass reads it. A mend, offered for the review's word, binds Bevy's occlusion texture to the
+light pass, takes back what Bevy gave under it and darkens the probes' light by the same, as the
+sibling's circular occluders darken its own.
+
+As the scene starts, with the materials deferred, the shade the probes light reads near black, 31%
+of the atrium under 2 levels, so the probes bring little of the sky's light through the open roof
+into the arcades. That is the fifth part's and 157's to read.
+
+No public API changes, the members being the feature test's own. Comment lines kept to 100 columns
+(N 4.12). The whole suite after the last change, 2,213 passed, 0 failed and 10 skipped, 2,223 in all
+against a listing of 2,212, no run aborted.
+
+NormTests passed, 19.
+
+150. The first of the two mends the fourth part offered, the wider one as ruled. The bridge keeps
+what was last asked of Bevy's materials beside how they are drawn, and while a 3D camera reads the
+G-buffer, having asked for it in its prepass or drawing screen-space reflections,
+`Render.SetDeferredRendering(false)` leaves them deferred, and they go forward the frame none does
+(`keep_deferred_phases` in `lighting.rs`). The camera global illumination lies around asks for the
+G-buffer for its light pass, so the feature test turning deferred off as its reflections go leaves
+the probes' light in place. A G-buffer asked for still turns deferred on and leaves it on after, as
+before.
+
+The sheet is 2026-11-25-item-150-deferred-held.webp, the atrium under the physical day and AgX.
+After the reflections are turned on and off, the picture with the cascades on reads 11.6 with 31% of
+it black, as it does when the scene starts, against 66.2 with none black before the mend, which was
+the picture with them off. The picture after the toggle and the one as the scene starts differ
+nowhere past the frame counter.
+
+`DeferredHoldTests` holds it, with a camera asking for the G-buffer and a second one with a prepass
+of depth alone, which is given the G-buffer while materials are deferred and has it taken once they
+are forward. The second keeps it after forward is asked while the first asks, and loses it once the
+first stops asking.
+
+No public API changes, the remarks of `Render.SetDeferredRendering`, the `deferred` parameter of
+`Shaders.SetPrepass` and the remarks of `Render.SetSceneFieldShadows` saying the hold, with a line
+in the guide's page of the sky and reflections. The bridge was rebuilt with the editor, meshlet and
+Solari, the render profile checked in the build's container and headless on the host, and the
+bridge's own tests passed, 126. Comment lines kept to 100 columns (N 4.12). The whole suite after
+the last change, 2,214 passed, 0 failed and 10 skipped, 2,224 in all against a listing of 2,213, no
+run aborted.
+
+NormTests passed, 19.
+
+150. The second of the two mends the fourth part offered. The light pass reads Bevy's screen-space
+ambient occlusion under the name the bridge gives it, where Bevy's lighting reads it, and takes back
+the light from all around as Bevy's deferred lighting darkened it, the diffuse light under the
+lesser of the material's occlusion and the screen's carried over its bounces and the environment
+map's reflection under the share the screen's leaves a surface of its gloss. The probes' light added
+and reflected is darkened by the same. Bevy's weighting is `passAmbientOcclusion` in the bridge's
+`bcs_pass.slang`, beside `passF_AB`, which keeps `gi_light.slang` within 800 lines (N 1.3). A camera
+without the occlusion reads the white stand-in, a single texel, so the read is held to the texture's
+size, and the material's occlusion is left as before.
+
+The sheet is 2026-11-25-item-150-occlusion-taken.webp, the atrium under the physical day and AgX
+with the cascades on. With the occlusion on the picture read 7.5 with 78% of it black before the
+mend and reads 10.6 with 38% black after, against 11.6 with 31% black with the occlusion off, which
+is unchanged. The occlusion darkens 3% of the picture past 4 levels where it darkened 37%. The
+pictures with the cascades off read 66.2 and 59.4, with the occlusion off and on, as before, and the
+picture after the reflections' toggle reads 11.6 with 31% black, as the first mend left it.
+
+`AClosedRoomWithBevysAmbientOcclusionReadsNoLightBelowNothing` holds it, a closed room under the
+ambient light alone with the occlusion on, which darkens Bevy's light in it to 0.933 of itself. With
+the cascades on, 14,202 of its 14,400 pixels read below nothing, the lowest at -0.252, on the light
+pass before the mend, and none after, the lowest at 0.
+
+No public API changes, the remarks of `Render.SetGlobalIllumination` and
+`Render.SetAmbientOcclusion` saying the occlusion's part. The bridge was rebuilt with the editor,
+meshlet and Solari, the render profile checked in the build's container and headless on the host,
+and the bridge's own tests passed, 126. Comment lines kept to 100 columns (N 4.12). The whole suite
+after the last change, 2,215 passed, 0 failed and 10 skipped, 2,225 in all against a listing of
+2,214, no run aborted.
+
+NormTests passed, 19.
+
+150. The fifth part, a lantern's light sent from the faces of its box its glass faces. The bridge
+reads an emitting mesh's triangles that face out of its box, those whose normal points away from the
+box's middle, and names for each the face of the box its normal leans toward most. Their area is the
+surface the light sends from, and the faces they name ride in bits 2 to 7 of the field draw's flags
+beside the open and skinned bits, so the draw keeps its layout and the bridge its ABI of 332. A mesh
+with no triangle facing out sends from every face by its whole area, as every mesh did before.
+`GlowLights` writes the faces beside the share in the light's last value and takes the share over
+those faces' surface alone. A square box a negative scale turns over sends from the other face of
+the pair, a turned box keeps its mesh's faces, and touching boxes joined into one light send from
+their members' faces lying on its sides, two pressed faces covering each other only where their box
+emits from them. The kernels' closed forms honor the faces, and `glowLightShown`, how much of a glow
+light a surface sees through the field, marches to the faces that emit alone, in `bcs_glow.slang`,
+so `gi_light.slang` keeps its 800 lines. Of the sibling's PartsOf the faces are taken, and its
+mirroring of double-sided triangles and its cutting of a mesh into parts are not, the Bistro's
+emissive materials being single-sided.
+
+The Bistro's street lantern has two layers of glass, 0.611 m² in all, of which the outer, 0.325 m²,
+faces out of its box. Its box sent from all six faces by a share of 0.92, the light of both layers,
+and sends from its four upright faces by 0.70, the outer layer's. In closed form, 2 m beside it at
+its height, the box gave 130 lux and gives 100, where the outer glass gives 114. On the paving 2 m
+from the post's foot, 3.9 m below the lantern, it gave 24.3 lux, 16.0 of them from its lower face as
+149 read, and gives 6.3, where the glass gives 10.4. The glass leans downward by a tenth, which
+upright faces do not carry, so the paving under the lantern takes none of its light where the glass
+gives 5.4 lux and the box gave 25.5. A share for each face, from the area of the triangles facing
+out cast onto it, would carry that lean, at the cost of a wider light.
+
+Read against their triangles in closed form below and on four sides 2 m off, the Bistro's 28 street
+lanterns of two layers send from their four upright faces, two shop signs from front and back, six
+spotlights' lenses from their lower face and one from its upper, and the string lights, the other
+lanterns and the other spotlights keep every face. The shop signs' triangles lean between their
+box's faces, so they send 1.29 of their triangles' light ahead where they sent 0.58 of it, and none
+to their sides, where their triangles send some.
+
+The sheets are `2026-11-26-item-150-atrium-faces.webp` and
+`2026-11-26-item-150-bistro-lantern-faces.webp`. The atrium reads 11.6 with the cascades on and 66.2
+off, 10.6 and 59.4 with Bevy's occlusion, and no pixel moves by more than one level from the second
+mend's picture. The Bistro at 23:00 under the pack's night lens reads 39.8 along the street where it
+read 55.4, and 52.6 across the square where it read 79.3, each lantern sending its outer glass's
+light where it sent both layers'. The before pictures came from a bridge built for them that sent
+every face by the whole area.
+
+`ALanternsGlassLightsTheFloorBesideItAndNotUnderIt` lights a floor of the level's white from four
+upright panels 0.3 m square and 0.4 m high, 4,000 nits outward and open above and below, their lower
+edge 0.5 m up. The floor 0.45 and 0.6 m from their middle reads 0.9% over and 1.6% under the near
+panel's closed form and the floor under them 0.002 of the nearer, where without the faces it read
+68% and 24% over and 2.89 times, and failed. `AGlowLightSendsFromTheFacesItsMeshNames` holds the
+faces through the gather, square, turned, turned over and in a row, and the bridge's
+`a_lanterns_glass_emits_from_its_outer_panels_and_upright_faces` holds a two-layer glass's outer
+area and faces.
+
+Shared: a glow light's box sends from the faces its mesh's triangles facing out lean toward, by
+their share of those faces, carried from the bridge in the field draw's flags, the faces of the
+sibling's PartsOf for a mesh of one part.
+
+No public API changes. The bridge was rebuilt with the editor, meshlet and Solari, the render
+profile checked in the build's container, where its four triangle tests passed, and headless on the
+host, and the bridge's own tests passed, 126. Comment lines kept to 100 columns (N 4.12). The whole
+suite after the last change, 2,217 passed, 0 failed and 10 skipped, 2,227 in all against a listing
+of 2,216, no run aborted.
 
 NormTests passed, 19.
 
