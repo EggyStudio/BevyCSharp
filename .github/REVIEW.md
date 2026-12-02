@@ -1276,3 +1276,51 @@ reflection's way into the pass prelude. The whole suite after the last change, 2
 failed and 10 skipped, 2,227 in all against a listing of 2,216, no run aborted.
 
 NormTests passed, 19.
+
+167. The renderer parts' crash is mended in the light pass's kernel, reproduced first on this
+machine's lavapipe the parts' way, `VK_DRIVER_FILES` naming it, four threads and a memory cap of 5
+GB under a scope of 8 GB. At 6051c38e the first test of part 2 that lights with global illumination
+on, `GlobalIlluminationTurnedOffTracesNoMoreAndLetsItsFieldGo`, passed in 49 s, and at 99eea42e its
+host died in 10 s with exit 139, a SIGSEGV at address 0 in `lp_rast_shade_quads_mask_sample`, inside
+the fragment shader llvmpipe compiled for the light pass.
+
+The cause is the light pass's second read of the view's fields in Bevy's light probes' uniform.
+99eea42e has `gi_light.slang` take back Bevy's reflection of the camera's map at the share Bevy
+gives it (`passViewMapAsBevy`), the camera's intensity in that uniform over the bridge's own, read
+past the pixel's discard, where the prelude's diffuse blend reads the same share. The test passed
+with 6051c38e's kernel on 99eea42e's bridge, and with that share set to 1 in the kernel, and it
+failed with `around.rs` writing nothing, so the bridge's zeros are not the cause. A read past the
+discard of any field from offset 1800 on faulted, the view's cubemap index, its smallest mip, its
+rotation and the flag after its intensity, and a read of the volumes' count at 1796 did not.
+
+The core shows the fault. llvmpipe keeps the address of Bevy's uniform for each of the eight threads
+it shades at once, written only for the threads still running, and the irradiance volumes' loop
+takes the uniform's address from the first thread running, or from the first thread where none is,
+whose address is null when it never ran. The load at the fault reads a volume at 896 plus its index
+times 112 through that null address. That the second read has llvmpipe keep the address thread by
+thread is read from the trials, the passing kernel's compiled code not being read.
+
+The mend reads the share once before the discard, beside the air's transmittance, which the pass
+reads there for a fault of the same kind, and uses that value past it, `gi_light.slang` at 799
+lines. On lavapipe the test passed in 42 s, and parts 2 and 8 of `build/renderer-parts.tsv` whole at
+eight threads, 184 passed, 0 failed and 5 skipped in 36 minutes, `BounceRoomsTests` among them, with
+the 65 validation errors of a pipeline set that the runner's digests hold too. The runner's Mesa
+25.2.8 was not run in its container, this machine's Mesa faulting where the runner's did, so the
+push's run is the check there.
+
+The three views read again on the GPU, each the mean of three frames, are the frames before in every
+pixel, 1.0000 of the light over each view and apart by 0.0000 pixel by pixel, the view 1.12, 1.03
+and 0.96 of the trace, the shade 1.18, 1.10 and 1.01, and the far doorway 10.46, the left wall 1.71
+and the near wall 0.32 as before. The whole GI's time reads 5.22, 4.98 and 4.89 ms from 5.07, 4.80
+and 4.67, the rise lying in the field's splat and the merge, which the mend does not touch, and the
+light pass's draw reading no span of its own in the feature test. The sheet is
+`.github/assets/readings/2026-12-02-item-167-lavapipe-mend.webp`.
+
+Shared: on llvmpipe a fragment shader that reads a uniform buffer's field again past its discard can
+fault where every thread of a quad has left, as here and in the air's transmittance before, and a
+read before the discard mends it. A kernel of the sibling read on lavapipe may meet the same.
+
+No public API changes, and no native change. Comment lines kept to 100 columns (N 4.12). The whole
+suite after the last change, 2,217 passed, 0 failed and 10 skipped, 2,227 in all, no run aborted.
+
+NormTests passed, 19.

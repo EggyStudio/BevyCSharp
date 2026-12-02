@@ -634,6 +634,10 @@ float4 fragment(FullscreenOutput input) : SV_Target
     float3 through[MostSuns];
     for (uint i = 0u; i < min(passLights.n_directional_lights, MostSuns); i++)
         through[i] = passAtmosphereTransmittance(passView.world_position, passLights.directional_lights[i].direction_to_light);
+    // Bevy's share of the camera's map (passViewMapAsBevy), read before the discard with the
+    // transmittance, since a read past the discard runs in the threads still running alone and a
+    // uniform read there is not the same for every thread.
+    float mapAsBevy = passViewMapAsBevy();
 
     FieldInfo info = scene_field_info[0];
     int2 pixel = passPixelAt(input.position);
@@ -782,7 +786,7 @@ float4 fragment(FullscreenOutput input) : SV_Target
     float3 environment = passHasEnvironment() ? viewShare * specularShare * passEnvironmentSpecular(passRadianceWay(n, r, roughness), roughness) * specularOcclusion : float3(0.0);
     float3 ambientShare = specularShare * saturate(dot(f0, float3(50.0 * 0.33))) * occlusion;
     float3 skySpecular = environment * passView.exposure + ambientShare * lights.sky.rgb / AmbientReturned;
-    float3 bevySpecular = (environment * passViewMapAsBevy() + ambientShare * passLights.ambient_color.rgb) * passView.exposure;
+    float3 bevySpecular = (environment * mapAsBevy + ambientShare * passLights.ambient_color.rgb) * passView.exposure;
     float4 traced = tracedReflection(info, lights, world, fromEye, n, r, roughness);
     float gloss = traced.a * (1.0 - smoothstep(GlossyRoughness * 0.5, GlossyRoughness, roughness));
     float4 along = held > 0.0 ? reflectedAlong(info, world, n, r, roughness, probes.x, probes.y, probes.z) : float4(0.0);
