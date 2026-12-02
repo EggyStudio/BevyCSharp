@@ -1,38 +1,43 @@
 // Global illumination's light on the camera's picture, drawn over it once its opaque surfaces are
-// lit and blended by adding, a surface's diffuse color times the indirect light reaching it in place
-// of the share of the light from all around Bevy's lighting gave it.
+// lit and blended by adding, a surface's diffuse color times the indirect light reaching it, and
+// the light from all around its gloss reflects.
 //
-// Bevy's lighting takes no indirect light from outside, so the light its ambient term gave a
-// surface is worked out again from the camera's G-buffer as Bevy works it out and taken back, and
-// the light global illumination's world probes hold is added in its place. Where a cascade of
-// probes holds the surface, that is the light reaching it read between the probes around it
-// (bouncedAt), and across the last cascade's outer band and past it, the light from beyond the
-// probes, a sky over a ground (distantAround), each directional light adding its share of the
-// ground's light as far as its shadow map lights the way along the surface's normal (sunAlong). The
+// Bevy's lighting takes no indirect light from outside and lights a surface from all around as
+// though the open sky stood over it, so on a camera this pass draws on, Bevy's ambient light and
+// the camera's environment map are turned off in its uniforms once the pass is ready
+// (views/around.rs), and the pass gives that light itself. Nothing is drawn that must be taken
+// back, since a take-back of a light many times the one the pass gives leaves a rounding of it
+// behind. The light global illumination's world probes hold is given where a cascade of probes
+// holds the surface, the light reaching it read between the probes around it (bouncedAt), and
+// across the last cascade's outer band and past it, the light from beyond the probes, a sky over a
+// ground (distantAround) from the pass's own copy of the ambient light and the camera's map, each
+// directional light adding its share of the ground's light as far as its shadow map lights the way
+// along the surface's normal (sunAlong). What Bevy still draws from all around is worked out again
+// from the camera's G-buffer as Bevy works it out and taken back, reading its uniforms as they
+// stand, which hold nothing of its ambient term and its camera's map while the pass draws. The
 // picture before tonemapping holds light as floats, so adding less than nothing takes it away. The
-// probes' light is in the picture's units, the camera's exposure applied, and Bevy's ambient term
-// and its diffuse light from an environment map are taken back times the exposure as Bevy applies
-// it. Bevy's reflection of the light from all around is taken back and given again, traced below a
-// roughness of a half and read from the probes about the mirror way above it. Where the camera has
-// Bevy's screen-space ambient occlusion, the light taken back is taken under it as Bevy's deferred
-// lighting darkened its own (passAmbientOcclusion), so no more is taken back than Bevy gave, and
-// the probes' light added and reflected is darkened by the same. A camera without it reads a single
-// white texel under its name, which leaves the material's occlusion alone.
+// probes' light is in the picture's units, the camera's exposure applied, and Bevy's is taken back
+// times the exposure as Bevy applies it. The reflection of the light from all around is traced
+// below a roughness of a half and read from the probes about the mirror way above it. Where the
+// camera has Bevy's screen-space ambient occlusion, the light taken back is taken under it as
+// Bevy's deferred lighting darkened its own (passAmbientOcclusion), so no more is taken back than
+// Bevy gave, and the probes' light added and reflected is darkened by the same. A camera without it
+// reads a single white texel under its name, which leaves the material's occlusion alone.
 //
 // Bevy's light probes are taken back as its lighting gives them, in the order of bevy_pbr 0.20's
 // pbr_functions with the bridge's mend of its fallback (mended.rs). An irradiance volume's light
 // comes first where a volume holds the surface, and the environment maps' diffuse light where none
 // does, the reflection probes' blended with the camera's map, and the ambient term comes after
 // either. A reflection probe's reflection is left as Bevy gave it, and the camera's map's share
-// alone is taken back and given again. The pass reads Bevy's light probes as bcs_pass reads them
+// alone is given by the pass. The pass reads Bevy's light probes as bcs_pass reads them
 // (bcs_pass_probes.slang), through three things bevy_pbr keeps public, `LightProbesBuffer` at the
 // camera's `ViewLightProbesUniformOffset`, and `RenderViewLightProbes`' `binding_index_to_textures`
 // for the reflection probes' cubes and the irradiance volumes' images, the first four of each,
 // which the bridge binds among the pass's inputs (views/light_probes.rs). A Bevy past 0.20 is read
 // against this again, since what is taken back mirrors its code. Taken back as the camera's map
-// alone, a bay a reflection probe lights would keep its probe's light beside the light given again,
-// and a bay an irradiance volume lights would take the map's light back from a bay the volume's
-// light alone had lit.
+// alone, a bay a reflection probe lights would keep its probe's light beside the light given, and a
+// bay an irradiance volume lights would take the map's light back from a bay the volume's light
+// alone had lit.
 import bcs_pass;
 import bcs_field;
 import bcs_gi;
@@ -182,17 +187,6 @@ float3 distantAround(float3 sky, float3 n, float3 ground)
 {
     float above = saturate(n.y * 0.5 + 0.5);
     return sky * (above + ground * (1.0 - above));
-}
-
-// The way Bevy reads the environment's reflection along for a surface facing n with the mirror way
-// r, as environment_map's radiance_sample_direction bends the mirror way toward the normal as the
-// surface grows rough, by its roughness as perceptualRoughnessToRoughness squares it.
-float3 radianceWay(float3 n, float3 r, float perceptualRoughness)
-{
-    float clamped = clamp(perceptualRoughness, 0.089, 1.0);
-    float roughness = clamped * clamped;
-    float smoothness = saturate(1.0 - roughness);
-    return lerp(n, r, smoothness * (sqrt(smoothness) + roughness));
 }
 
 // The diffuse share of the light the environment maps gave a surface, as Bevy's
@@ -749,11 +743,11 @@ float4 fragment(FullscreenOutput input) : SV_Target
         added += diffuse * glowing;
     }
 
-    // The diffuse share of the light from all around Bevy's lighting gave the surface, taken back,
-    // in the order bevy_pbr 0.20's pbr_functions takes it with the bridge's mend, the irradiance
-    // volumes' light where one holds the surface and the environment maps' elsewhere, the
-    // reflection probes' blended with the camera's map, then its ambient term's, which it adds
-    // after either.
+    // The diffuse share of the light from all around Bevy's lighting still gives the surface, taken
+    // back, in the order bevy_pbr 0.20's pbr_functions takes it with the bridge's mend, the
+    // irradiance volumes' light where one holds the surface and the environment maps' elsewhere,
+    // the reflection probes' blended with the camera's map at the intensity Bevy's uniform holds
+    // for it, then its ambient term's at the color its lights hold, which it adds after either.
     float viewShare;
     bool inVolume;
     float3 around = passEnvironmentAround(world, n, viewShare);
@@ -762,38 +756,39 @@ float4 fragment(FullscreenOutput input) : SV_Target
     float2 F_ab = passF_AB(1.0, NdotV);
     float3 given = ((diffuse * F_ab.x + F_ab.y) * passLights.ambient_color.rgb + aroundGiven) * occlusion * passView.exposure;
 
-    // The light from all around a glossy surface reflects, Bevy's from its ambient term and the
-    // camera's environment map along the mirror way bent toward the normal as Bevy reads it
-    // (radianceWay), taken back and given again, the reflection traced through the picture and the
-    // field as far as it met a surface, fading out as the surface grows rough. In the rest, where
-    // the probes hold the surface, it is the light the probes it sees hold along the mirror way,
-    // read from each one's eight by eight directions and toward its faces as the surface grows
-    // rough past a half (reflectedAlong), the light reaching the surface standing in for the probes
-    // it does not see, times the share Bevy's table gives the surface's gloss, and Bevy's own past
-    // the probes.
-    // Bevy's times the share of the sky the probes saw along the mirror way would give a closed
-    // room's walls no reflection at all, where read along the mirror way from the probes they
-    // reflect the room around them, and the probes' rays carry the gloss of what they meet
-    // (shadeProbeHit) for the reflections' own. The directions are read rather than a cosine lobe
-    // about the mirror way from the probes' faces, which would take a sunlit floor's reflection in
-    // the light of the walls and blocks around it. The camera's map's reflection and the traced one
-    // are taken in the share of the blend the reflection probes leave, all of it where none holds
-    // the surface, since a reflection probe's share is the room as its capture saw it and is left
-    // as Bevy gave it.
+    // The light from all around a glossy surface reflects, the camera's environment map along the
+    // mirror way bent toward the normal as Bevy reads it (passRadianceWay) and the ambient light's
+    // gloss as Bevy's ambient term works it out, given from the pass's own copy of each
+    // (skySpecular), with what Bevy still draws of them taken back (bevySpecular). The reflection
+    // traced through the picture and the field as far as it met a surface takes its place, fading
+    // out as the surface grows rough. In the rest, where the probes hold the surface, it is the
+    // light the probes it sees hold along the mirror way, read from each one's eight by eight
+    // directions and toward its faces as the surface grows rough past a half (reflectedAlong), the
+    // light reaching the surface standing in for the probes it does not see, times the share Bevy's
+    // table gives the surface's gloss, and the sky's past the probes. The sky's times the share of
+    // the sky the probes saw along the mirror way would give a closed room's walls no reflection at
+    // all, where read along the mirror way from the probes they reflect the room around them, and
+    // the probes' rays carry the gloss of what they meet (shadeProbeHit) for the reflections' own.
+    // The directions are read rather than a cosine lobe about the mirror way from the probes'
+    // faces, which would take a sunlit floor's reflection in the light of the walls and blocks
+    // around it. The camera's map's reflection and the traced one are taken in the share of the
+    // blend the reflection probes leave, all of it where none holds the surface, since a reflection
+    // probe's share is the room as its capture saw it and is left as Bevy gave it.
     float3 r = reflect(-V, n);
     float roughness = surface.perceptual_roughness;
     float3 f0 = lerp(float3(0.16 * surface.reflectance * surface.reflectance), surface.base_color, surface.metallic);
     float2 F_ab_r = passF_AB(roughness, NdotV);
     float3 specularShare = f0 * F_ab_r.x + F_ab_r.y;
-    float3 environment = passHasEnvironment() ? passEnvironmentSpecular(radianceWay(n, r, roughness), roughness) : float3(0.0);
-    float3 ambientShare = specularShare * saturate(dot(f0, float3(50.0 * 0.33))) * passLights.ambient_color.rgb * occlusion;
-    float3 bevySpecular = (viewShare * specularShare * environment * specularOcclusion + ambientShare) * passView.exposure;
+    float3 environment = passHasEnvironment() ? viewShare * specularShare * passEnvironmentSpecular(passRadianceWay(n, r, roughness), roughness) * specularOcclusion : float3(0.0);
+    float3 ambientShare = specularShare * saturate(dot(f0, float3(50.0 * 0.33))) * occlusion;
+    float3 skySpecular = environment * passView.exposure + ambientShare * lights.sky.rgb / AmbientReturned;
+    float3 bevySpecular = (environment * passViewMapAsBevy() + ambientShare * passLights.ambient_color.rgb) * passView.exposure;
     float4 traced = tracedReflection(info, lights, world, fromEye, n, r, roughness);
     float gloss = traced.a * (1.0 - smoothstep(GlossyRoughness * 0.5, GlossyRoughness, roughness));
     float4 along = held > 0.0 ? reflectedAlong(info, world, n, r, roughness, probes.x, probes.y, probes.z) : float4(0.0);
     float3 lobe = along.rgb + bounced * (1.0 - along.a);
     float3 reflected = occlusion * specularOcclusion;
-    float3 fromAround = lerp(bevySpecular, viewShare * reflected * specularShare * lobe, held);
+    float3 fromAround = lerp(skySpecular, viewShare * reflected * specularShare * lobe, held);
     float3 specular = fromAround * (1.0 - gloss) + viewShare * reflected * traced.rgb * gloss * specularShare;
 
     return float4(added - given + specular - bevySpecular, 0.0);

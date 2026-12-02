@@ -51,6 +51,11 @@ public struct GiLight
 /// The most cascades of probes, the four `High` traces and the far cascade's.
 public static const int MostProbeCascades = 5;
 
+/// The share of an ambient light's brightness Bevy's lighting returns from a white surface, which
+/// the light from all around in `GiLights.sky` is given as (gi_lights.rs's `AMBIENT_RETURNED`), so
+/// the ambient light itself is `sky` over it.
+public static const float AmbientReturned = 0.45;
+
 /// The lights the indirect light is lit by, as the managed side writes them each frame.
 public struct GiLights
 {

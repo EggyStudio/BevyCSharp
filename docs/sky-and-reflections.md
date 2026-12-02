@@ -137,7 +137,10 @@ the horizon as well counts the air twice and leaves the sunset no light to scatt
 `SetSkyLighting` derives an environment map from that atmosphere each frame, so a surface picks up
 the color of what is around it rather than only what a lamp points at it, and the light follows the
 sun without anything being animated. The size it generates is a square cubemap resolution and has to
-be a power of two. `ClearSkyLighting` takes it off.
+be a power of two. `ClearSkyLighting` takes it off. On a camera global illumination lights, the
+map's light reaches a surface through global illumination in place of Bevy's lighting, and a surface
+drawn forward, as glass and anything blended, takes none of it there ([Global
+illumination](ray-tracing.md#global-illumination)).
 
 The distance fades into the sky with fog drawn in the sky's own color:
 

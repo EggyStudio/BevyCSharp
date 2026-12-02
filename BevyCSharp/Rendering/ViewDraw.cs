@@ -57,6 +57,19 @@ public readonly record struct ViewDraw
     public bool CastsShadows { get; init; }
 
     /// <summary>
+    /// Whether it gives the camera's surfaces the light from all around in place of Bevy's, which
+    /// then draws none of its ambient light and none of the camera's environment map there.
+    /// </summary>
+    /// <remarks>
+    /// Bevy's light is turned off in the view's own uniforms each frame the draw's pipeline is
+    /// ready, after Bevy has written them, so a pass adding its light need not take Bevy's back. A
+    /// take-back of a light many times the one it stands in for leaves a rounding of that light in
+    /// the picture. Every material the camera draws reads the same uniforms, so one drawn forward
+    /// loses Bevy's light from all around too.
+    /// </remarks>
+    internal bool GivesAround { get; init; }
+
+    /// <summary>
     /// One of the camera's images (<see cref="Shaders.SetViewImages"/>) to draw into instead of the
     /// picture, or null for the picture.
     /// </summary>

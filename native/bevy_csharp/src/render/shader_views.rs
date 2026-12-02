@@ -265,8 +265,9 @@ pub struct BcsViewDraw {
     pub offset: u32,
     /// `0` opaque, `1` alpha blended, `2` added.
     pub blend: i32,
-    /// `1` to write depth as well as test against it, and `2` to be drawn into the camera's
-    /// directional shadow maps as well, so it casts shadows.
+    /// `1` to write depth as well as test against it, `2` to be drawn into the camera's
+    /// directional shadow maps as well, so it casts shadows, and `4` to give the camera's surfaces
+    /// the light from all around in place of Bevy's ([`super::views::ViewDraw::gives_around`]).
     pub depth_write: i32,
     /// NUL-terminated UTF-8 naming the camera's images to draw into, one to a line in the order of
     /// the fragment shader's outputs, or null for the picture.
@@ -378,7 +379,11 @@ pub unsafe extern "C" fn bcs_render_set_view_draws(
                         point,
                         count,
                         blend,
-                        (draw.depth_write & 1 != 0, draw.depth_write & 2 != 0),
+                        (
+                            draw.depth_write & 1 != 0,
+                            draw.depth_write & 2 != 0,
+                            draw.depth_write & 4 != 0,
+                        ),
                         target,
                     ));
                 }
@@ -407,7 +412,7 @@ pub struct DrawInstances(
         super::views::FramePoint,
         super::views::DrawCount,
         super::views::DrawBlend,
-        (bool, bool),
+        (bool, bool, bool),
         Vec<String>,
     )>,
 );
@@ -430,7 +435,8 @@ pub fn sync_view_draws(
         let draws = wanted
             .0
             .iter()
-            .filter_map(|(id, point, count, blend, (depth_write, casts_shadows), target)| {
+            .filter_map(|(id, point, count, blend, flags, target)| {
+                let (depth_write, casts_shadows, gives_around) = flags;
                 let instance = instances.get(*id)?;
                 Some(ViewDraw {
                     program: instance.program,
@@ -440,6 +446,7 @@ pub fn sync_view_draws(
                     blend: *blend,
                     depth_write: *depth_write,
                     casts_shadows: *casts_shadows,
+                    gives_around: *gives_around,
                     targets: target.clone(),
                 })
             })

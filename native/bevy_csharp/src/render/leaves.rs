@@ -175,30 +175,32 @@ import bevy_pbr::light_probe::environment_map;
 /// The gray stands in for the shadow inside a crown, which probes a quarter meter apart do not
 /// hold.
 ///
-/// While global illumination's probes light the scene, the leaf takes back the light Bevy's
-/// lighting gave it from all around and gives itself the probes' in its place, as the light pass
-/// does for the G-buffer's surfaces. The first lighting's goes through its occlusion, which Bevy's
-/// ambient term, its environment map and an irradiance volume are times, and the probes' is given
-/// at the bent normal times that occlusion, as the pass gives it. Bevy gives the second its light
-/// from all around through the leaf at an occlusion of one, its ambient term and its environment
-/// map's facing away from the leaf's normal, so that is worked out again as bevy_pbr 0.20's
-/// `apply_pbr_lighting` works it out (`pbr_functions.wesl`) and taken back, and the probes' facing
-/// the same way given, which a Bevy past 0.20 is read against.
+/// While global illumination's probes light the scene, Bevy's light from all around is turned off
+/// on the camera, its ambient light and the camera's environment map (`views/around.rs`), and the
+/// leaf gives itself the probes' in its place, as the light pass does for the G-buffer's surfaces,
+/// taking back what Bevy still draws, a reflection probe's light and an irradiance volume's. The
+/// first lighting's goes through its occlusion, which Bevy's ambient term, its environment map and
+/// an irradiance volume are times, and the probes' is given at the bent normal times that
+/// occlusion, as the pass gives it. Bevy gives the second its light from all around through the
+/// leaf at an occlusion of one, its ambient term and its environment map's facing away from the
+/// leaf's normal, so that is worked out again as bevy_pbr 0.20's `apply_pbr_lighting` works it out
+/// (`pbr_functions.wesl`) and taken back, and the probes' facing the same way given, which a Bevy
+/// past 0.20 is read against.
 ///
-/// The second lighting's gloss reflects Bevy's ambient term and its environment map along the
-/// mirror way, which its occlusions scale and nothing else of it, its diffuse color being none and
-/// its share let through lit at an occlusion of one, so both are scaled by how much of the light
-/// from all around the probes give, and the light the probes it sees hold along its mirror way is
-/// given in that share's place, as the light pass reflects it for the G-buffer's surfaces
-/// (`reflectedAlong`), the light reaching the leaf's front standing in for the probes it does not
-/// see. Scaled so, Bevy's reflection is taken back as Bevy gave it, where worked out again as
-/// `apply_pbr_lighting` works it out, with every roughness's directions sampled, it would fall
-/// short of Bevy's own and cost a forest's pass more. The environment map's reflection is taken
-/// back whole, a reflection probe's share with the camera's map's, since Bevy gives them as one,
-/// where the pass leaves a reflection probe's share as Bevy gave it. Bevy's ambient term reflects
-/// the ambient light's whole color, where the probes' sky holds it as Bevy returns it from a
-/// surface facing the view, a share of 0.45, so the probes' light reflected in its place keeps a
-/// grass patch under a uniform sky from reflecting more of the sky than reaches it.
+/// The second lighting's gloss reflects Bevy's ambient term and its environment maps along the
+/// mirror way, which its specular occlusion scales and nothing else of it, so under the probes that
+/// occlusion is taken to nothing, on any camera, whether Bevy's light from all around is turned off
+/// there or not, and the gloss is given its own, the light the probes it sees hold along its mirror
+/// way, as the light pass reflects it for the G-buffer's surfaces (`reflectedAlong`), the light
+/// reaching the leaf's front standing in for the probes it does not see, and past the probes the
+/// light from all around along the mirror way as the front takes it there (`distant_around`). Taken
+/// away so, Bevy's reflection needs no taking back, where worked out again as `apply_pbr_lighting`
+/// works it out, with every roughness's directions sampled, it would fall short of Bevy's own and
+/// cost a forest's pass more. A reflection probe's reflection goes with the camera's map's, since
+/// Bevy gives them as one, where the pass leaves a reflection probe's share as Bevy gave it. The
+/// probes' sky holds the ambient light as Bevy returns it from a surface facing the view, a share
+/// of 0.45, where Bevy's ambient term reflects its whole color, so the light reflected in its place
+/// keeps a grass patch under a uniform sky from reflecting more of the sky than reaches it.
 #[cfg(feature = "render")]
 const LEAF_FRAGMENT_SOURCE: &str = r#"
 fn way_out(folded: vec2<f32>) -> vec3<f32> {
@@ -322,16 +324,19 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         let probed = probes_given(pbr_input.world_position.xyz, diffuse.N, diffuse.material.base_color.rgb * kept, behind, transmissive, mirror, rest.material.perceptual_roughness, pbr_input.frag_coord.xy);
         given += probed.front * occlusion;
         // The gloss's reflection of the light the probes it sees hold along its mirror way, the
-        // light reaching the front standing in for those it does not see, at the specular occlusion
-        // Bevy reflects its environment map at, where the diffuse one holds the leaf's gray scale,
-        // in place of the share of Bevy's the probes hold, which the occlusions scale away.
-        if probed.held > 0.0 {
-            let F0 = calculate_F0(rest.material.base_color.rgb, rest.material.metallic, rest.material.reflectance);
-            let share = lighting::EnvBRDFApprox(F0, lighting::F_AB(rest.material.perceptual_roughness, max(dot(rest.N, rest.V), 0.0001)));
-            given += probed.held * share * probed.reflected * rest.specular_occlusion;
-            rest.specular_occlusion *= 1.0 - probed.held;
-            rest.diffuse_occlusion *= 1.0 - probed.held;
+        // light reaching the front standing in for those it does not see, and past them of the
+        // light from all around along it, at the specular occlusion Bevy reflects its environment
+        // map at, where the diffuse one holds the leaf's gray scale, in place of all of Bevy's,
+        // which that occlusion taken to nothing takes away.
+        let F0 = calculate_F0(rest.material.base_color.rgb, rest.material.metallic, rest.material.reflectance);
+        let share = lighting::EnvBRDFApprox(F0, lighting::F_AB(rest.material.perceptual_roughness, max(dot(rest.N, rest.V), 0.0001)));
+        var reflected = probed.held * probed.reflected;
+        if probed.held < 1.0 {
+            reflected += (1.0 - probed.held) * distant_around(pbr_input.world_position.xyz, mirror, diffuse.material.base_color.rgb * kept, pbr_input.frag_coord.xy);
         }
+        given += share * reflected * rest.specular_occlusion;
+        rest.specular_occlusion = 0.0;
+        rest.diffuse_occlusion *= 1.0 - probed.held;
 @if(STANDARD_MATERIAL_DIFFUSE_TRANSMISSION) {
         given += probed.through * behind_gray - through_given(rest, transmissive);
 }

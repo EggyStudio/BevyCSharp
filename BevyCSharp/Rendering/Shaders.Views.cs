@@ -740,7 +740,7 @@ public static unsafe partial class Shaders
                     Buffer = draw.Buffer.Key,
                     Offset = draw.Offset,
                     Blend = (int)draw.Blend,
-                    DepthWrite = (draw.WritesDepth ? 1 : 0) | (draw.CastsShadows ? 2 : 0),
+                    DepthWrite = (draw.WritesDepth ? 1 : 0) | (draw.CastsShadows ? 2 : 0) | (draw.GivesAround ? 4 : 0),
                     Target = (byte*)target,
                     GroupsX = draw.Groups.X,
                     GroupsY = draw.Groups.Y,

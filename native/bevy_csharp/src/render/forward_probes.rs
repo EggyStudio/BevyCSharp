@@ -1,14 +1,14 @@
 //! Global illumination's probes as a surface drawn forward reads them, the leaves and the grass.
 //!
-//! The light pass (`gi_light.slang`) lights what the G-buffer holds, taking back the light Bevy's
-//! lighting gave a surface from all around and adding the probes' in its place, and passes over a
-//! pixel no deferred material drew. A tree's leaves and the grass are drawn forward, since the
-//! G-buffer holds one normal and a leaf is lit by two ([`super::leaves`]), so lit by Bevy's
-//! lighting, with the day's fill off under global illumination, they would take the sky's small
-//! ambient light alone and a meadow would lie near black in its shade. The leaf material binds the
-//! probes as the pass reads them and does in its own fragment shader what the pass does for the
-//! G-buffer's surfaces, taking back Bevy's light from all around and giving the probes' gathered at
-//! the surface.
+//! The light pass (`gi_light.slang`) lights what the G-buffer holds, giving the light from all
+//! around in place of Bevy's, which is turned off on the camera it draws on (`views/around.rs`),
+//! and passes over a pixel no deferred material drew. A tree's leaves and the grass are drawn
+//! forward, since the G-buffer holds one normal and a leaf is lit by two ([`super::leaves`]), so
+//! lit by Bevy's lighting alone they would take no light from all around there, and a meadow would
+//! lie black in its shade. The leaf material binds the probes as the pass reads them and does in
+//! its own fragment shader what the pass does for the G-buffer's surfaces, giving the probes' light
+//! gathered at the surface in place of Bevy's light from all around and taking back what Bevy still
+//! draws.
 //!
 //! The managed side hands the probes over as it binds them to the pass each frame
 //! ([`bcs_render_set_forward_probes`]), and every leaf material takes them, or stand-ins that leave

@@ -265,7 +265,7 @@
 12	GlobalIlluminationTests.AClosedCornellBoxOnTheWorldsProbesReadsItsLightPastTheDirectAsItsReference	1.8
 12	BounceRoomsTests.EachRoomLiesWithinItsMeasuredDistanceFromItsReference(view: 8, quality: High, bound: 0.10000000000000001)	0.8
 12	BounceRoomsTests.EachRoomLiesWithinItsMeasuredDistanceFromItsReference(view: 2, quality: High, bound: 0.059999999999999998)	0.8
-12	GlobalIlluminationTests.ASurfaceDrawnForwardKeepsTheLightBevyGaveIt	0.7
+12	GlobalIlluminationTests.ASurfaceDrawnForwardIsLitByBevyWithoutItsLightFromAllAround	0.7
 12	BounceRoomsTests.WithTheScreenProbesEachRoomLiesWithin3DEnginesBound(view: 5, quality: Low, bound: 0.029999999999999999)	0.7
 12	RayTracingTests	0.6
 12	GlobalIlluminationTests.WithTheScreensProbesLeftOutAGlowLightIsReadFromProbesStandingForItAlone	0.5

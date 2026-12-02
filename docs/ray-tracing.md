@@ -330,27 +330,33 @@ to 105% of its reference's indirect light as it is lifted against the probes' gr
 light comes mostly from bounces past the first, as a tall white hall or an alley at night, reads its
 light 8 to 49% under its reference.
 
-Bevy's lighting takes no indirect light from outside, so a pass of the library's own after the
-opaque surfaces takes back the diffuse share of the ambient light Bevy gave each surface and adds
-the surface's diffuse color times the light the probes around it hold. Past the last cascade the
-light from all around is the ambient light over a ground lit by the sun, as much of it as the sun
-lights along the surface's normal short of the next surface, so a far wall in shade under a low sun
-takes the sunlit ground past its own shadow. The ambient light reaches the probes as Bevy's lighting
-returns it from a surface facing the view, so an open floor reads as it does without global
-illumination. As the contact shadows above do, the pass needs the G-buffer and a picture in floats,
-so the camera draws Bevy's materials deferred while it is on. An environment map lights the probes
-too, its light along each ray that leaves the scene, and its diffuse light is taken back as the
-ambient light's is, so a closed room under a bright sky is dark inside where Bevy's own lighting
-would light it through the walls. A glossy surface reflects what is around it, traced through the
-picture and the field below a roughness of a half, and above it the light the probes around it hold
-along its mirror way, so a closed room's rough walls reflect one another and its polished floor
-shows no sky. Bevy's own reflection of the light from all around is taken back along the way Bevy
-reads it, the mirror way bent toward the normal as the surface grows rough, so a rough floor in
-shade under an open sky, which reflects along a way near the bright horizon, keeps the probes'
-light. Bevy's screen-space ambient occlusion is left as Bevy gives it. A surface drawn forward,
-which the G-buffer does not hold, keeps Bevy's own light, but for a tree's leaves and the grass,
-whose material reads the probes itself as the pass reads them, their light and their gloss's
-reflection along the mirror way.
+Bevy's lighting takes no indirect light from outside and lights every surface from all around as
+though the open sky stood over it, so on the camera global illumination lights, Bevy's ambient light
+and the camera's environment map are turned off once a pass of the library's own is ready, and that
+pass, after the opaque surfaces, gives each surface its diffuse color times the light the probes
+around it hold. Nothing is drawn that must be taken back, since taking back a light many times the
+one given in its place leaves a little of it behind, more than a shade's own light. Past the last
+cascade the light from all around is the ambient light over a ground lit by the sun, as much of it
+as the sun lights along the surface's normal short of the next surface, so a far wall in shade under
+a low sun takes the sunlit ground past its own shadow. The ambient light reaches the probes as
+Bevy's lighting returns it from a surface facing the view, so an open floor reads as it does without
+global illumination. As the contact shadows above do, the pass needs the G-buffer and a picture in
+floats, so the camera draws Bevy's materials deferred while it is on. An environment map lights the
+probes too, its light along each ray that leaves the scene, so a closed room under a bright sky is
+dark inside where Bevy's own lighting would light it through the walls. A reflection probe or an
+irradiance volume the camera stands in still lights what it holds as Bevy gives it, which the pass
+takes back. A glossy surface reflects what is around it, traced through the picture and the field
+below a roughness of a half, and above it the light the probes around it hold along its mirror way,
+so a closed room's rough walls reflect one another and its polished floor shows no sky. Past the
+probes it reflects the environment map along the way Bevy reads it, the mirror way bent toward the
+normal as the surface grows rough, and the ambient light as Bevy's ambient term reflects it. Bevy's
+screen-space ambient occlusion is left as Bevy gives it.
+
+A surface drawn forward, which the G-buffer does not hold, as glass and anything blended, is lit by
+Bevy's lighting alone, which on that camera gives it no ambient light and nothing of the camera's
+environment map, so it reads darker than the surfaces around it in the open. A tree's leaves and the
+grass read the probes themselves as the pass reads them, their light and their gloss's reflection
+along the mirror way, and the light from all around past them.
 
 A surface may let a share of the indirect light through each meter of its depth, as a canopy's
 leaves do, which the probes' rays cross where they would stop at a solid surface, keeping that share

@@ -51,6 +51,7 @@
 
 #![cfg(feature = "render")]
 
+mod around;
 mod dispatches;
 mod draw_shadows;
 mod draws;
@@ -69,6 +70,7 @@ pub use inputs::{
 };
 pub use light_probes::ViewLightProbeTextures;
 
+use around::turn_off_around;
 use dispatches::{ViewComputePipelines, forget_view_dispatches, prepare_view_dispatches, run_view_dispatches};
 use draw_shadows::{run_shared_draw_shadows, run_view_draw_shadows};
 use draws::{
@@ -166,6 +168,9 @@ pub fn install(app: &mut App) {
                     forget_view_draws,
                     // Once Bevy has written its light probes' uniform and each view's place in it.
                     prepare_view_light_probes,
+                    // Once Bevy has written its lights and light probes for the frame, and the
+                    // view's draws say whether a pass in place of Bevy's light is ready.
+                    turn_off_around.after(prepare_view_draws),
                 )
                     .in_set(RenderSystems::PrepareBindGroups),
             ),

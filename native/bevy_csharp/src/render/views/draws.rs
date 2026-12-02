@@ -76,6 +76,8 @@ pub struct ViewDraw {
     pub depth_write: bool,
     /// Drawn into the camera's directional shadow maps as well, depth alone, so it casts shadows.
     pub casts_shadows: bool,
+    /// Gives the surfaces the light from all around in Bevy's place ([`super::around`]).
+    pub gives_around: bool,
     /// The camera's own images to draw into instead of the picture, one a fragment shader output
     /// in order, or none for the picture. The prepass's `normals` and `motion` and the deferred
     /// buffers' `gbuffer` and `lighting_pass` are named among them the same way.
@@ -110,7 +112,8 @@ pub(super) enum DrawPipeline {
 /// A draw ready to run on a view.
 pub(super) struct PreparedViewDraw {
     point: FramePoint,
-    pipeline: DrawPipeline,
+    pub(super) pipeline: DrawPipeline,
+    pub(super) gives_around: bool,
     pub(super) own: BindGroup,
     pub(super) count: PreparedDrawCount,
     /// The camera images it draws into instead of the picture, and whether it is tested against
@@ -546,6 +549,7 @@ pub(super) fn prepare_view_draws(
             prepared.push(PreparedViewDraw {
                 point: draw.point,
                 pipeline,
+                gives_around: draw.gives_around,
                 own: groups.group(place, &packed, (&render_device, &queue), "bcs_view_draw_own",
                     &cache.get_bind_group_layout(&draw_layout(&layout, meshes))),
                 count,

@@ -8,20 +8,27 @@ public sealed partial class GlobalIlluminationTests
 {
     /// <summary>
     /// A floor of a standard material drawn forward, seen at a slant under a bright environment
-    /// map and an ambient light, reads as Bevy lit it with global illumination on as with it off.
+    /// map and an ambient light, reads with global illumination on as Bevy lights it with neither,
+    /// the light pass adding nothing to it and taking nothing from it.
     /// </summary>
     /// <remarks>
-    /// The light pass lights the G-buffer's surfaces and is to pass over a pixel no deferred
-    /// material drew, telling it apart from Bevy's clear of the G-buffer, black with an alpha of
-    /// one, which reads as a black mirror, so a pixel drawn forward taken for a surface would take
-    /// the reflection of the sky Bevy gives a mirror at a slant with nothing given, leaving leaves
-    /// drawn forward dark red.
+    /// On a camera the light pass lights, Bevy's ambient light and the camera's environment map
+    /// are turned off in the view's uniforms, which every material the camera draws reads, so a
+    /// surface drawn forward takes Bevy's direct light alone there. The light pass lights the
+    /// G-buffer's surfaces and is to pass over a pixel no deferred material drew, telling it
+    /// apart from Bevy's clear of the G-buffer, black with an alpha of one, which reads as a black
+    /// mirror, so a pixel drawn forward taken for a surface would take the sky's reflection the
+    /// pass gives a mirror at a slant. The picture it is held to is taken with global illumination
+    /// off and the ambient light and the map at no brightness, and both are put back before global
+    /// illumination is turned on, so the pass has the sky to give.
     /// </remarks>
     [SkippableFact]
-    public void ASurfaceDrawnForwardKeepsTheLightBevyGaveIt()
+    public void ASurfaceDrawnForwardIsLitByBevyWithoutItsLightFromAllAround()
     {
         Needs.Shaders();
         var ready = 0;
+        Entity camera = default;
+        AssetHandle sky = default;
         var run = new PictureRun
         {
             Width = 160,
@@ -29,11 +36,11 @@ public sealed partial class GlobalIlluminationTests
             Frames = 3000,
             Scene = ecs =>
             {
-                var camera = PictureRun.Camera(ecs, new Vec3(0f, 0.8f, 6f));
+                camera = PictureRun.Camera(ecs, new Vec3(0f, 0.8f, 6f));
                 ecs.Add(camera, Transform.LookingAt(new Vec3(0f, 0.8f, 6f), new Vec3(0f, 0f, -4f), Vec3.UnitY));
                 Render.SetPostProcessing(camera, new PostSettings { Hdr = true, Msaa = 1 });
                 Render.SetAmbientLight((1f, 1f, 1f), 400f);
-                var sky = Cube(0.4f, 0.6f, 1f);
+                sky = Cube(0.4f, 0.6f, 1f);
                 Render.SetEnvironmentMap(camera, sky, sky, intensity: 3000f);
                 Floor(ecs, (0.8f, 0.8f, 0.8f));
                 Sun(ecs, new Vec3(3f, 6f, 2f));
@@ -52,8 +59,20 @@ public sealed partial class GlobalIlluminationTests
         };
 
         run.Wait(ShaderMaterialTests.Settled)
+            .Capture("lit")
+            .Do("taking Bevy's light from all around off", _ =>
+            {
+                Render.SetAmbientLight((1f, 1f, 1f), 0f);
+                Render.SetEnvironmentMap(camera, sky, sky, intensity: 0f);
+            })
+            .Wait(10)
             .Capture("off")
-            .Do("turning global illumination on", _ => Render.SetGlobalIllumination(GlobalIllumination.Medium))
+            .Do("putting it back and turning global illumination on", _ =>
+            {
+                Render.SetAmbientLight((1f, 1f, 1f), 400f);
+                Render.SetEnvironmentMap(camera, sky, sky, intensity: 3000f);
+                Render.SetGlobalIllumination(GlobalIllumination.Medium);
+            })
             .Until("settled", _ => SceneField.Plan is { } plan && plan.Shapes.Count == 0
                 && Enumerable.Range(0, plan.Cascades).All(c => plan.BuiltOrigin(c) is not null))
             .Until("traced", _ => WorldProbes.TracedFrames >= 60)
@@ -63,10 +82,14 @@ public sealed partial class GlobalIlluminationTests
             .Capture("on")
             .Go();
 
-        // The sheet across the lower part of the picture, seen at a slant.
+        // The sheet across the lower part of the picture, seen at a slant. The light from all
+        // around is held to change the sheet, so what is read is its loss and not a sheet taking
+        // too little of it to tell.
+        var lit = Mean(run.Picture("lit"), 30, 60, 100, 24);
         var (off, on) = (Mean(run.Picture("off"), 30, 60, 100, 24), Mean(run.Picture("on"), 30, 60, 100, 24));
-        output.WriteLine($"the sheet reads {on} with global illumination on against {off} with it off");
+        output.WriteLine($"the sheet reads {on} with global illumination on against {off} with it off and nothing from all around, {lit} with it");
         Assert.True(off.X > 40, $"the sheet is lit, {off}");
+        Assert.True(Vector3.Distance(lit, off) > 0.1f * off.Length(), $"the sheet reads {lit} lit from all around against {off} without");
         Assert.True(Vector3.Distance(on, off) < 0.05f * off.Length(), $"the sheet reads {on} with global illumination on against {off} with it off");
     }
 

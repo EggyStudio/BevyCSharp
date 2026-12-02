@@ -360,7 +360,7 @@ internal static unsafe partial class SceneField
 
         var draws = new List<ViewDraw>(2);
         if (shadowsOn) draws.Add(ViewDraw.Fixed(_shadows, FramePoint.AfterOpaque, 3, 1, DrawBlend.Add, writesDepth: false));
-        if (light.IsValid) draws.Add(ViewDraw.Fixed(light, FramePoint.AfterOpaque, 3, 1, DrawBlend.Add, writesDepth: false));
+        if (light.IsValid) draws.Add(ViewDraw.Fixed(light, FramePoint.AfterOpaque, 3, 1, DrawBlend.Add, writesDepth: false) with { GivesAround = true });
         Shaders.SetEngineViewDraws(camera, DrawsOwner, [.. draws]);
         _shadowCamera = camera;
     }

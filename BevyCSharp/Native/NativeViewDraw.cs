@@ -27,7 +27,10 @@ public unsafe struct NativeViewDraw
     /// <summary>A <c>DrawBlend</c>.</summary>
     public int Blend;
 
-    /// <summary>One to write depth, and two to cast shadows as well.</summary>
+    /// <summary>
+    /// One to write depth, two to cast shadows as well, and four to give the light from all around
+    /// in Bevy's place.
+    /// </summary>
     public int DepthWrite;
 
     /// <summary>NUL-terminated UTF-8 naming a camera image to draw into, or null for the picture.</summary>

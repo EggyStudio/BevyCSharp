@@ -1220,3 +1220,59 @@ summed as the trace's is. No public API changes. The whole suite after the last 
 passed, 0 failed and 10 skipped, 2,227 in all against a listing of 2,216, no run aborted.
 
 NormTests passed, 19.
+
+167. Fault 1 is mended by the rule that nothing is drawn that must be taken back. On a camera the
+light pass draws on, the bridge writes zeros over Bevy's ambient color and the camera map's
+intensity in the view's own uniforms, after Bevy has written both for the frame and only in a frame
+the pass's pipeline is ready (`views/around.rs`), so Bevy draws none of its light from all around
+there and the pass takes back only what Bevy still draws, read from the same uniforms. Bevy writes
+both every frame, so nothing is put back. Reflection probes and irradiance volumes keep their light,
+and the camera map keeps its share of the blend with them. The pass keeps the bridge's own copies of
+the map and the ambient light, and past the probes gives the surface the sky's gloss from them,
+which Bevy drew before. The leaves take Bevy's gloss off under the probes on every camera and give
+the probes' reflection in its place, and past the probes the distant light from all around. The draw
+says so by an internal flag beside casting shadows, carried in the draw's flags, and the ABI is 333,
+since the kernel calls the prelude's new functions.
+
+Read at the three views with the cascades alone against the same traces, on the sheet
+`2026-12-02-item-167-bevy-light-turned-off.webp`, view 1 reads from 1.14 to 1.12, its shade from
+1.26 to 1.18 and its far doorway from 10.09 to 10.46. The door reads 1.03 as before, its shade from
+1.12 to 1.10 and its left wall from 1.80 to 1.71. The gallery reads from 1.09 to 0.96, its shade
+from 1.25 to 1.01 and its near wall from 0.15 to 0.32. No pixel of the three reads below zero, where
+2,030, 310 and 16,346 did in the mean of three frames at every bounce. The sheet's shade is the
+pixels the bridge's direct trace leaves dark, which puts view 1's before at 1.26 where the engine's
+mask gave 1.27.
+
+Over the shade, the probes' own light was 1.04, 1.07 and 0.94 of the trace, and what Bevy left past
+the take-back 0.22, 0.04 and 0.32. The shade less the probes' light reads 0.14, 0.02 and 0.08 after,
+so what remains over in the shade is the probes' own, faults 2 and 3, with view 1's 0.14 not yet
+placed. The near wall rises to 0.32 and stays the furthest of the parts from its trace, so its under
+lies in the cascades and is read again on the split cascades.
+
+Glass and anything blended, drawn forward with Bevy's lighting alone, lose Bevy's ambient light and
+camera map on that camera and read darker than the surfaces around them in the open, which
+`ray-tracing.md` and `sky-and-reflections.md` say where the sky map's lighting is described. The
+test that held a sheet drawn forward to read with global illumination on as with it off holds it to
+Bevy's frame with its ambient light and map at no brightness, 4 levels apart where 55 lie between
+that frame and the sheet lit from all around, renamed
+`ASurfaceDrawnForwardIsLitByBevyWithoutItsLightFromAllAround` with its line in
+`build/renderer-parts.tsv`. An item after 167 for the forward materials to take the probes' light is
+proposed for the review to write, and is not built here.
+
+The whole GI's time reads 5.07, 4.80 and 4.67 ms at the three views, from 5.00, 4.91 and 4.56, the
+zeros being two writes of a view's uniforms a frame.
+
+Shared: on a camera the GI pass lights, the bridge turns Bevy's light from all around off in the
+view's uniforms in place of taking it back, by the rule that nothing is drawn that must be taken
+back, every pixel of the three views at zero or over where up to 16,346 lay under. The sibling's
+ambient take-back, which the ledger's row on the split-sum table names, may be read by the same
+rule.
+
+No public API changes, the flag being internal. The bridge was rebuilt with the editor, meshlet and
+Solari, the render profile checked in the build's container, where the new test of the uniforms'
+places passed, and headless on the host, and the bridge's own tests passed, 126. Comment lines kept
+to 100 columns (N 4.12), `views/draws.rs` at 800 lines and `gi_light.slang` at 795 by moving its
+reflection's way into the pass prelude. The whole suite after the last change, 2,217 passed, 0
+failed and 10 skipped, 2,227 in all against a listing of 2,216, no run aborted.
+
+NormTests passed, 19.

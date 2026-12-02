@@ -119,13 +119,35 @@ float3 reflectionProbeDiffuse(int index, float3 way)
     }
 }
 
+/// The way Bevy reads the environment's reflection along for a surface facing `n` with the mirror
+/// way `r`, as environment_map's radiance_sample_direction bends the mirror way toward the normal
+/// as the surface grows rough, by its roughness as perceptualRoughnessToRoughness squares it.
+public float3 passRadianceWay(float3 n, float3 r, float perceptualRoughness)
+{
+    float clamped = clamp(perceptualRoughness, 0.089, 1.0);
+    float roughness = clamped * clamped;
+    float smoothness = saturate(1.0 - roughness);
+    return lerp(n, r, smoothness * (sqrt(smoothness) + roughness));
+}
+
+/// The share of the camera's map's light, as the pass's inputs hold it, that Bevy's lighting gives
+/// the camera's surfaces, the intensity Bevy's light probes hold for the view over the one the
+/// inputs carry. It is zero on a camera a pass gives the light from all around in Bevy's place
+/// (views/around.rs), so a pass taking back what Bevy drew takes the map's light back at it.
+public float passViewMapAsBevy()
+{
+    float own = passSceneInfo.environment_intensity;
+    return own > 0.0 ? passLightProbes.intensity_for_view / own : 0.0;
+}
+
 /// The diffuse light Bevy's environment maps give a surface at `world` facing `n`, its reflection
 /// probes' diffuse cubes weighed as each holds the point and the camera's map in what share they
-/// leave, all over the weight they come to, as environment_map_light blends them, and in
-/// `viewShare` the share of the blend the reflection probes leave, the camera's map's where it has
-/// one, and all of it where nothing is blended, which a pass giving its own reflection gives it in.
-/// Where the device binds no arrays Bevy reads the camera's map alone. A probe whose cube lies past
-/// the four the inputs hold keeps its share and lends no light, which is left as Bevy gave it.
+/// leave, at the intensity Bevy gives it (passViewMapAsBevy), all over the weight they come to, as
+/// environment_map_light blends them, and in `viewShare` the share of the blend the reflection
+/// probes leave, the camera's map's where it has one, and all of it where nothing is blended, which
+/// a pass giving its own reflection gives it in. Where the device binds no arrays Bevy reads the
+/// camera's map alone. A probe whose cube lies past the four the inputs hold keeps its share and
+/// lends no light, which is left as Bevy gave it.
 public float3 passEnvironmentAround(float3 world, float3 n, out float viewShare)
 {
     float3 sum = float3(0.0);
@@ -140,7 +162,7 @@ public float3 passEnvironmentAround(float3 world, float3 n, out float viewShare)
         total += weight;
     }
     float fill = passHasEnvironment() && total < 0.9999 ? 1.0 - total : 0.0;
-    sum += passEnvironmentDiffuse(n) * fill;
+    sum += passEnvironmentDiffuse(n) * passViewMapAsBevy() * fill;
     total += fill;
     viewShare = total > 0.0 ? fill / total : 1.0;
     return total > 0.0 ? sum / total : float3(0.0);
