@@ -121,8 +121,13 @@ pub const RC_FIELD_SPLAT: &str = include_str!("../../../../modules/RadianceCasca
 /// both engines.
 pub const RC_FIELD_STAMP: &str = include_str!("../../../../modules/RadianceCascades/RadianceCascades/Shaders/rc_field_stamp.slang");
 
+/// What the split cascades' passes import as `rc_split`, the hand an engine gives the probes kept
+/// near the surfaces the eye sees, their store's passes and the gather from it, as the
+/// RadianceCascades module writes them once for both engines.
+pub const RC_SPLIT: &str = include_str!("../../../../modules/RadianceCascades/RadianceCascades/Shaders/rc_split.slang");
+
 /// Every module the bridge writes out, by file name, which `import` finds them by.
-const MODULES: [(&str, &str); 22] = [
+const MODULES: [(&str, &str); 23] = [
     ("bcs.slang", PRELUDE),
     ("bcs2d.slang", PRELUDE_2D),
     ("bcs_ui.slang", UI_PRELUDE),
@@ -145,6 +150,7 @@ const MODULES: [(&str, &str); 22] = [
     ("rc_probe_passes.slang", RC_PROBE_PASSES),
     ("rc_field_splat.slang", RC_FIELD_SPLAT),
     ("rc_field_stamp.slang", RC_FIELD_STAMP),
+    ("rc_split.slang", RC_SPLIT),
 ];
 
 /// A hash of every module the bridge writes, which a cache entry and the scratch directory are

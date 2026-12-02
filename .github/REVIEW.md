@@ -835,3 +835,57 @@ the bridge's own tests passed, 126. Comment lines kept to 100 columns (N 4.12). 
 after the last change, 2,220 passed and 10 skipped of 2,230, no run aborted.
 
 NormTests passed, 19.
+
+165. The bridge's hand to the module's split cascades compiles over the bridge's field and the
+camera's view, its first part, with no dispatch yet. `slang.rs` writes the module's `rc_split.slang`
+out among the modules a kernel imports (`RC_SPLIT`), and a new kernel,
+`BevyCSharp/GlobalIllumination/Kernels/gi_split.slang`, gives each declaration and an entry for each
+of the module's passes, eleven in all.
+
+`IVisiblePoints` is `SeenPixels`, a pixel a point, its place read from the prepass depth and its
+normal from the G-buffer as the light pass reads them, and the field's normal where the G-buffer
+holds no surface, as for a leaf drawn forward. `seenAt` holds where the depth is nearer than the far
+plane, the field is on and the surface is lit, and `keepTaken` writes a view image,
+`gi_split_taken`, alpha 0 where the pixel sees no surface or the store does not hold its place. The
+module's mapping under its item 18 read the normal from the depth's neighbors or the prepass
+normals, and the camera's prepass draws depth and the G-buffer and no normals, so the G-buffer's are
+read. `SplitFrame` takes the eye from `FieldInfo.eye` and the whole frame count from
+`GiLights.counts.y`, as the mapping gives them.
+
+`IRayHits` is `FieldRays`, the march of `traceField` in the kernel, which tells apart a hit, a part
+past its end, a ray that left the field and a march cut short at 64 steps, where `traceField` gives
+-1 for all but the hit. A hit is shaded as `shadeProbeHit` shades a world probe's, the sun dimmed
+through the camera's air, and adds its diffuse share over pi times the irradiance `splitHitLight`
+reads, by the bounce share in `GiLights.counts.z`. Only the two passes that trace rays shade their
+hits, so the asks, the merge and the gather read where a ray ends and shade nothing. A seen point's
+hits ask for seeds and a seed's own do not. The march begins half a cell of the field along the way
+at least, since the field reads the face a ray leaves within a band of its cells, which the module's
+start off the face does not know. The mapping put the hits in `bcs_gi.slang`, and they stand in the
+kernel since they shade by the kernel's own bindings. `ISky` is `SplitSky`, the ambient's sky and
+the environment map's as the world probes' `skyAlong` reads them.
+
+`IStoreUints` and `IStoreSums` stand over three buffers of `Atomic<uint>`, and `IStoreLight` over
+two buffers of float4, the probes' own light and the merged. At the store's usual shape of 16,384
+slots and six cascades the light is 8,147,968 ways twice, 260,734,976 bytes, past the 2^27 a binding
+holds, and each half is 130,367,488. The store's passes lay their threads in rows of 1,024 groups of
+64, since keeping the light at that shape runs over 127,312 groups, past the 65,535 a dispatch
+allows along a side. 3DEngine's `gi_split.slang` and `gi_split_store.slang` were the model for the
+halves, the rows, the unshaded marches and the half cell.
+
+The eleven entries compile to WGSL with slangc and copy no table of the field's cascades, so the
+bound of 23 in `FieldReadCopiesTests` holds. The new test
+`TheBridgeCompilesEachPassOfTheSplitCascades` checks its list against the kernel's entries, makes
+each entry a program on the device and reads all eleven Ready. The next part makes the store's
+buffers behind the module's layout selector, dispatches the passes and reads the module's corridor
+figures on the device. The bridge runs every plain dispatch ahead of the cameras, so the store's
+passes go to the camera as fixed dispatches between the pixels' passes, an instance a cascade for
+the asks and the merges.
+
+Shared: the bridge's hand to `rc_split.slang` over its field march and the camera's pixels, its
+light kept in two halves and its store's passes laid in rows as 3DEngine's are.
+
+No public API changes. The native profiles checked, headless on the host and render in the build's
+container, and the bridge's own tests passed, 126. Comment lines kept to 100 columns (N 4.12). The
+whole suite after the last change, 2,221 passed and 10 skipped of 2,231, no run aborted.
+
+NormTests passed, 19.
