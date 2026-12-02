@@ -143,7 +143,7 @@ internal static class ConsoleFieldCommands
         return string.Create(CultureInfo.InvariantCulture, $"holding the probes at {held} bounces past the first");
     }
 
-    [Command("gi.compare", "The camera's light before tonemapping against a reference gi.reference wrote, how far the view lies from it, each region's share of the view with its mean light and the reference's, and a picture of the difference beside it: gi.compare <png>")]
+    [Command("gi.compare", "The camera's light before tonemapping against a reference gi.reference wrote, how far the view lies from it, each region's share of the view with its mean light and the reference's, and a picture of the difference and the picture's own light as a PFM beside it: gi.compare <png>")]
     internal static string Compare(string path)
     {
         if (GiReference.BeginPicture(ConsoleHost.Ecs, path) is { } why) return why;

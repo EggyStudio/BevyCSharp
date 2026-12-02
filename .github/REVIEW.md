@@ -1151,3 +1151,72 @@ and the bridge's own tests passed, 126. The whole suite after the last change, 2
 failed and 10 skipped, 2,227 in all against a listing of 2,216, no run aborted.
 
 NormTests passed, 19.
+
+167. The atrium is read at the engine's three views, 800 by 450, each against its own path trace of
+1,024 paths a pixel, by the engine's parts and its dark-texel rule, on the sheet
+`2026-12-02-item-167-three-views.webp`. The engine's masks hold here, since the three views, mapped
+through the pack's root, land on the same pixels as its references. The split cascades are not built
+here (165), so the read the engine took with no screen layer is the world's dense cascades with the
+screen probes left out, and beside it is the read as the sheet of 11-26 had it, with the screen
+probes on. Each figure is a part's light over its trace's, each frame the mean of three taken 8
+apart.
+
+With the cascades alone, view 1 reads 1.14, its shade 1.27 and its far doorway 10.09. The door reads
+1.03 and its left wall 1.80, by its sixths 0.95, 1.73 and 14.41 along the top and 2.96, 1.71 and
+21.44 along the bottom. The gallery reads 1.09 and its near wall 0.15. With the screen probes on
+these are 1.16, 1.32 and 10.09, then 1.00 and 1.59, then 1.15 and 0.43. None of the engine's three,
+1.02 for the door's wall, 1.39 for the doorway and 1.14 for the near wall, is met within a
+twentieth, and the views are not level. A second read held the probes at the first bounce against a
+trace of one bounce, beside a trace of the direct light alone, whose dark pixels are the shade. The
+first bounce reads 1.14, 1.06 and 1.12 over the three views and the shade 1.30, 1.30 and 1.39 of its
+trace, so the views' excess is the first bounce's.
+
+Fault 1 is light below zero, in the bridge's own drawing. The light pass adds the probes' light and
+takes back the share of Bevy's light from all around that Bevy gave the surface (`given` and
+`bevySpecular` in `gi_light.slang`), and the trace never reads below zero, so a pixel below zero is
+one where the take-back exceeds what Bevy drew. At the first bounce 54,323 of the gallery's 360,000
+pixels read below zero, 7,340 of the door's and 6,280 of view 1's, as far as 0.0027 under, while the
+shade's traced mean lies between 0.0009 and 0.0033. The gallery's near wall sums to 0.13 of its
+trace below zero at the first bounce, and its 0.15 at every bounce lies in this fault until the
+take-back is mended and read again. Whether the diffuse or the glossy share overshoots is read first
+at the mend.
+
+Fault 2 is a dark face beside a lit space taking the lit space's light, in the bridge's own drawing.
+The door's left wall, which the direct trace leaves dark, reads 2.83 of its trace at the first
+bounce and its right third 35.4, beside the main door, which the pack opens and the engine's scene
+keeps shut, and view 1's far doorway reads 10.45. The probes' read at a surface (`bouncedIn` in
+`bcs_gi.slang`) keeps a twentieth of the weight of a probe the surface does not see, and a probe
+beyond a wall thinner than their spacing can pass its reach test, so a probe holding the lit side's
+light, many times the shade's, lends it through the wall. Which of the two carries it is read first
+at the mend, and the module's gather onto the surface, set aside under 157, would replace this read
+once 165 hands the module its split cascades.
+
+Fault 3 is the shade's first bounce a third over its trace, not yet placed. It lies either in the
+sky the atmosphere environment map sends (166) or in the sunlight the probes carry from the lit
+stone, and fault 1 lowers the same pixels, so its share is read with the sky alone and the sun
+alone, each against the trace's same, after fault 1's mend.
+
+Fault 4 is in the reading, the dark texels. The trace paints each face with its material's factors
+times its texture's mean, so the frame's textured faces read dark and bright against it, and the
+engine's rule counts 1,836 lit pixels under a fifth in view 1, 9,015 at the door and 46,357 in the
+gallery with the cascades alone, and 43,186, 64,295 and 72,608 over twice. The engine's 0 cannot be
+read until the trace samples the textures as the frame does, a mend in the bridge's reference. Read
+past the textures by blocks 16 pixels a side, the lit blocks lie off by 0.24, 0.36 and 0.60 at their
+median and 0.90, 1.94 and 1.90 at their tenth part furthest.
+
+None lies in the hand the bridge gives the module, which 165 has not built. The scenes differ
+besides, since the pack opens the main door, the sun stands at 12:17 at latitude -4.25 against the
+engine's hour 12 at a tilt of 6, and the trace takes 1,024 paths against the engine's 4,096. The
+mends are proposed in the order 1, 4, 3's read, then 2, each a commit with the three views before
+and after.
+
+The whole GI's time, the GPU spans of its `gi_` and `field_` passes by `render.timings`, is 5.00 ms
+at view 1, 4.91 at the door and 4.56 at the gallery with the cascades alone, and 5.32, 4.87 and 4.51
+with the screen probes on, the frame 35.7 ms at view 1.
+
+For the reading, the feature test's `look` takes a field of view, and `gi.compare` keeps the frame's
+own light beside the difference as `<png>.frame.pfm`, so a part of a wall or a box of the view is
+summed as the trace's is. No public API changes. The whole suite after the last change, 2,217
+passed, 0 failed and 10 skipped, 2,227 in all against a listing of 2,216, no run aborted.
+
+NormTests passed, 19.

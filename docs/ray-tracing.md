@@ -413,7 +413,8 @@ for it.
 GPU's rays where it has them, every face lit as Bevy lights it and scattering by its gloss and its
 diffuse share, each face past the first keeping for its diffuse share what its gloss leaves, and
 `gi.compare shots/reference.png` says how far the picture lies from it, region by region, with a
-picture of the difference beside it. A face is painted its material's factors times its textures'
+picture of the difference beside it and the picture's own light as `reference.png.frame.pfm`, which
+a reading over a part of a wall or a box of the view sums as it sums the reference's. A face is painted its material's factors times its textures'
 means, as the field paints it, but for a cut-out material's textures, which are read where a path
 meets them. A blended face, as a scene's decal, stops a path in the share of its alpha and is passed
 from behind where Bevy culls its back, so the reference shows it over what lies behind it as the

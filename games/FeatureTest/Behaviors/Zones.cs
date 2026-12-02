@@ -96,10 +96,10 @@ public partial struct Zones
     /// Refused outside spectator mode, where the camera is the player's and would be put back at
     /// its eye on the next frame.
     /// </remarks>
-    [Command("look", "Puts the spectator camera at a point looking at another: look <x> <y> <z> <toward x> <toward y> <toward z>")]
-    internal static string Look(float x, float y, float z, float towardX, float towardY, float towardZ)
+    [Command("look", "Puts the spectator camera at a point looking at another, with a field of view in degrees across the picture's height where one is given: look <x> <y> <z> <toward x> <toward y> <toward z> [field of view]")]
+    internal static string Look(float x, float y, float z, float towardX, float towardY, float towardZ, float fieldOfView = 0f)
     {
-        const string Usage = "look <x> <y> <z> <toward x> <toward y> <toward z>";
+        const string Usage = "look <x> <y> <z> <toward x> <toward y> <toward z> [field of view]";
         if (Player.Mode != PlayerMode.Spectator)
         {
             ConsoleHost.Fail("NOT_SPECTATING", "The camera follows the player outside spectator mode. Run mode spectator first.");
@@ -114,6 +114,20 @@ public partial struct Zones
         {
             ConsoleHost.Fail("BAD_ARGUMENTS", "The camera cannot look at the point it stands on.");
             return Usage;
+        }
+
+        if (fieldOfView != 0f && !(fieldOfView > 0f && fieldOfView < 180f))
+        {
+            ConsoleHost.Fail("BAD_ARGUMENTS", "A field of view lies above 0 degrees and below 180.");
+            return Usage;
+        }
+
+        // A view matched against another engine's names its field of view, and the camera keeps
+        // the near and far distances it was made with.
+        if (fieldOfView > 0f)
+        {
+            var made = new CameraSettings();
+            Render.SetPerspective(camera, fieldOfView, made.Near, made.Far);
         }
 
         ecs.Set(camera, Transform.LookingAt(eye, look, Vec3.UnitY));

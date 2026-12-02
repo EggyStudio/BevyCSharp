@@ -622,7 +622,11 @@ internal static unsafe partial class GiReference
         }
 
         File.WriteAllBytes(full + ".difference.png", Difference(light, reference, width, height));
-        text.Append(CultureInfo.InvariantCulture, $"\nthe difference is drawn in {full}.difference.png");
+
+        // The picture's own light beside it, so a reading over pixels the regions do not name, a
+        // part of a wall or a box of the view, sums it as it sums the reference's.
+        WritePfm(full + ".frame.pfm", light, width, height);
+        text.Append(CultureInfo.InvariantCulture, $"\nthe difference is drawn in {full}.difference.png and the picture's light kept in {full}.frame.pfm");
         return text.ToString();
 
         static string Rgb(Vector3 v) => string.Create(CultureInfo.InvariantCulture, $"{v.X:0.000} {v.Y:0.000} {v.Z:0.000}");
