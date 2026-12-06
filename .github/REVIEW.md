@@ -426,6 +426,41 @@ setting of its own and no helper.
     hand compiles and reproduces the module's CPU corridor figures on the device, then the atrium is
     read once on it against its reference. A commit a part, each with its figures.
 
+    The module's layout moved on 2026-12-03 while this item waits, in `600c3cf` (the points' rays
+    starting a thousandth off their face and the march reading that face as no hit, `IRayHits`
+    gaining `offFace`), `eb8ea94` (the finest probes keeping cascade 1's 128 merged ways, the gather
+    at that resolution, the merged light laid out with the finest's first and a second boundary so
+    the least device binds the light in three buffers, `IStoreLight` with three buffers,
+    `SplitStoreShape`'s `MergedWays`, `FinestMergedLights`, `CoarseMergedLights`, `MergedLights` and
+    `Lights`, the bridge's `SplitLight` named by the module as changing) and `15b4624` (the sums at
+    four uints a way, the fourth of the light half the frame's left share in fixed point and the
+    fourth of the rays half the kept left share, `traceSeenRays` and `traceSeedRays` losing the sky
+    and `mergeSplitCascade` taking the sums; the bridge sizes `split_light_sums` and
+    `split_ray_sums` to four a way). The hand's second part takes all three at the session's next
+    start, by the module's replies under its items 34 and 40.
+
+    A fourth module change on 2026-12-03, its item 42's second commit: `SplitStore` takes a
+    constructor `SplitStore(slots, spacing, cascades)` that lays the pools out once a dispatch, and
+    its fields become get-only, so the bridge's `splitShape()` must call `SplitStore(split.x,
+    split_numbers.x, split.y)` in place of setting fields; the module's `d226043` (its layout
+    functions out of line) is passed over by the hosts, since it costs a device about ten times on
+    every split pass.
+
+    A fifth, the module's item 43 (`9537a2e`): `IRayHits` gains `alongUnlit` and `offFaceUnlit` for
+    the marches that read where a ray ends alone, so the bridge's `FieldRays`, whose `lit` is a run-
+    time field, needs a march that never calls `fieldHitLight`; and a sixth to come, item 44, the
+    finest end along a way read through `splitFinestEnd(shape, way, normal)`, which the bridge's
+    `traceSeenRays` and `traceSeedRays` calls take without a change of their own.
+
+    A seventh, the module's item 53 (`2028895`): the pools above the finest sized by `PoolProbes`'
+    new rule and the table at eight slots for each entry of the finest pool, a dispatch over
+    `TableSlots` taking it unchanged; the own light, each half of the sums and the coarse merged
+    light each bound in two parts cut at one cascade (`splitLightCut`, `SplitStoreShape.LightCut`),
+    the finest's merged light whole, ten storage bindings where six were, 785,090,824 bytes at
+    16,384 slots. wgpu's default limit is eight storage buffers in a shader stage, so a pass of the
+    bridge binding more asks the device for the adapter's count in its required limits
+    (`max_storage_buffers_per_shader_stage`), read before the hand's second part binds the store.
+
 166. **The atrium is too dark, the sky's and the sunlit floor's bounce missing.** Asked in the
     coder's session on 2026-11-26, before 157's first half. Under the physical day the atrium's
     picture shows no sky light in the arcades and no bounce off the sunlit floor; the traced
@@ -550,7 +585,7 @@ Decisions 1 to 87 stand in REVIEW-ARCHIVE.md under Decisions; the last ten follo
 95. **The modules are agnostic to any engine and their assemblies are 3DEngine.<Module> (2026-11-18
     17:29).** Each module's namespace stays its own name. The engine keeps taking the modules as git
     submodules, compiled with it and carried inside its one package; a module's own package is for a
-    reader who takes it alone and is published on the owner's word. What names a module's assembly
+    reader who takes it alone and is published only when asked for. What names a module's assembly
     or its file follows in the commit that moves the submodule pointers. N 4.12 holds a comment line
     to 100 columns, existing lines rewrapped as their files are touched.
 
